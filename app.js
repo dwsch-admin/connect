@@ -3,7 +3,11 @@ const VERSION = "2026.12.24";
 const GROUPS = [["กลุ่มบริหารวิชาการ", "#dceafd", "#1f449c"], ["กลุ่มบริหารงบประมาณ", "#dcf9e4", "#1c6238"], ["กลุ่มบริหารงานบุคคล", "#ece7fe", "#5a26a8"], ["กลุ่มบริหารกิจการนักเรียน", "#fce5ef", "#98174f"], ["กลุ่มบริหารทั่วไป", "#ffecd4", "#95380f"]];
 const ROLES = ["ผอ.", "รองผอ.", "ครู", "ครูผู้ช่วย", "ครูอัตราจ้าง", "บุคลากร"];
 const COLORS = [["b", "ฟ้า"], ["p", "ชมพู"], ["g", "เขียว"], ["o", "ส้ม"], ["v", "ม่วง"]];
-const ICONS = ["📝", "📂", "✅", "🧳", "✒️", "📅", "🗓️", "🎯", "🔍", "📋", "🛒", "🏷️", "🚗", "💼", "🏠", "⭐", "🛡️", "🏫", "🔧", "📚", "🎓", "💰", "📊", "🔗"];
+/* รูปไอคอน Fluent Emoji ของ Microsoft (สัญญาอนุญาตอยู่ใน icons/LICENSE.txt) ฐานข้อมูลเก็บเป็นอิโมจิ แล้วแสดงเป็นรูปตามตารางนี้ */
+const ART = { "📝": "memo", "📂": "folder", "🗓️": "planner", "📅": "calendar", "🎒": "backpack", "📒": "ledger", "📚": "books", "📖": "book", "✅": "check", "🎓": "cap", "🏫": "school", "🧳": "luggage", "💼": "briefcase", "✒️": "pen", "📋": "clipboard", "🎯": "target", "🔍": "search", "📊": "chart", "🏆": "trophy", "🔬": "microscope", "💻": "laptop", "📱": "phone", "🖨️": "printer", "📷": "camera", "🔗": "link", "💬": "chat", "📨": "envelope", "📣": "megaphone", "🔔": "bell", "🛒": "cart", "💰": "money", "🏷️": "label", "🚗": "car", "🚌": "bus", "🏠": "house", "🍱": "food", "🩺": "health", "⚽": "ball", "🌱": "seedling", "💡": "bulb", "⭐": "star", "🛡️": "shield", "🔧": "wrench", "🛠️": "tools", "🧩": "puzzle", "🪪": "idcard", "🧑‍🏫": "teacher", "👋": "wave" };
+const ICONS = Object.keys(ART).filter(k => !["🪪", "🧑‍🏫", "👋"].includes(k));
+const ARTDIR = new URL("icons/", import.meta.url).href;
+const pic = (e, c) => Object.prototype.hasOwnProperty.call(ART, e) ? `<img src="${ARTDIR}${ART[e]}.png" alt="${c ? "" : e}"${c ? ` class="${c}"` : ""}>` : String(e ?? "").replace(/[&<>"]/g, "");
 const CHECK = "attend"; // รหัสของระบบที่แท็บเช็คชื่อเปิด
 const START = [
   ["scan", { name: "ตรวจข้อสอบ", link: "https://dwsch-admin.github.io/scan/", group: 0, icon: "📝", color: "p", pc: false, show: true, order: 1 }],
@@ -25,7 +29,7 @@ const go = h => { if (location.hash === h) route(); else location.hash = h; };
 const byOrder = l => [...l].sort((a, b) => (a.order || 0) - (b.order || 0) || a.name.localeCompare(b.name, "th"));
 
 /* ---------- ชิ้นส่วนหน้าจอ ---------- */
-const bar = on => `<nav class="tabs" aria-label="เมนูหลัก">${[["#/", "🏠", "หน้าหลัก"], ["check", "✅", "เช็คชื่อ"], ["#/news", "📣", "ประกาศ"], ["#/me", "👤", "บัญชี"]].map(([h, i, t]) => h === "check" ? `<button type="button" data-check><i aria-hidden="true">${i}</i>${t}</button>` : `<a href="${h}"${h === on ? ' class="on" aria-current="page"' : ""}><i aria-hidden="true">${i}</i>${t}</a>`).join("")}</nav>`;
+const bar = on => `<nav class="tabs" aria-label="เมนูหลัก">${[["#/", "🏠", "หน้าหลัก"], ["check", "✅", "เช็คชื่อ"], ["#/news", "📣", "ประกาศ"], ["#/me", "🪪", "บัญชี"]].map(([h, i, t]) => h === "check" ? `<button type="button" data-check><i aria-hidden="true">${pic(i)}</i>${t}</button>` : `<a href="${h}"${h === on ? ' class="on" aria-current="page"' : ""}><i aria-hidden="true">${pic(i)}</i>${t}</a>`).join("")}</nav>`;
 const top = (t, back) => `<header class="top"><img src="logo.png" alt=""><h1>${t}<small>โรงเรียนดงสว่างวิทยา</small></h1>${back ? `<a class="back" href="${back}">กลับ</a>` : ""}</header>`;
 let lastHash = null; // เปลี่ยนหน้าเท่านั้นจึงค่อย ๆ ปรากฏ
 const paint = (html, tab) => { $app.innerHTML = html + (tab ? bar(tab) : ""); if (state === "in" && lastHash !== location.hash) { lastHash = location.hash; $("main")?.classList.add("in"); } showBadges(); scrollTo(0, 0); };
@@ -68,7 +72,7 @@ const bareName = n => (n || "").trim().replace(/^(นางสาว|นาง|�
 const hello = () => { const h = new Date().getHours(); return "สวัสดีตอน" + (h < 12 ? "เช้า" : h < 16 ? "บ่าย" : "เย็น"); };
 const when = ms => { const day = t => new Date(t).setHours(0, 0, 0, 0), n = Math.round((day(Date.now()) - day(ms)) / 864e5); return n <= 0 ? "วันนี้" : n === 1 ? "เมื่อวาน" : n < 7 ? n + " วันก่อน" : new Date(ms).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "numeric" }); };
 const fresh = ms => Date.now() - ms < 3 * 864e5;
-const icon = (a, badge) => `<i class="ic t-${COLORS.some(c => c[0] === a.color) ? a.color : "b"}" aria-hidden="true">${esc(a.icon)}${badge ? "<u>↗</u>" : ""}</i>`;
+const icon = (a, badge) => `<i class="ic t-${COLORS.some(c => c[0] === a.color) ? a.color : "b"}" aria-hidden="true">${pic(a.icon)}${badge ? "<u>↗</u>" : ""}</i>`;
 function tile(a) {
   const u = safe(a.link), out = u && !inside(u), body = `${icon(a, out)}<b>${esc(a.name)}</b>${a.pc ? "<em>เหมาะกับคอม</em>" : ""}`;
   return u ? `<a class="ap" href="${esc(u)}"${out ? ' target="_blank" rel="noopener noreferrer"' : ""}>${body}</a>` : `<button type="button" class="ap" data-nolink="${esc(a.name)}">${body}</button>`;
@@ -102,11 +106,11 @@ async function home(live) {
   if (!live()) return;
   const favs = load("fav-" + user.email, []).map(id => apps.find(a => a.id === id && a.show)).filter(Boolean);
   const p = posts[0], teach = /^ครู/.test(me.role), shown = apps.filter(a => a.show);
-  paint(`<header class="hero"><div><img src="logo.png" alt=""><h1>DW Connect<small>โรงเรียนดงสว่างวิทยา</small></h1></div><div class="hi">${face()}<b>${hello()} ${teach ? "ครู" : "คุณ"}${esc(bareName(me.name).split(/\s+/)[0])} 👋<span>${esc(me.role)}</span></b></div></header>
-<main class="home">${p ? `<a class="box news" href="#/news"><i aria-hidden="true">📣</i><span><b>${esc(p.title)}</b><span>${esc(p.body)}</span></span></a>` : `<div class="box news"><i aria-hidden="true">📣</i><span><b>ยินดีต้อนรับสู่ DW Connect</b><span>เข้าระบบงานของโรงเรียนได้จากที่นี่ที่เดียว</span></span></div>`}
-<input id="find" type="search" placeholder="🔍 ค้นหาระบบ" aria-label="ค้นหาระบบ" autocomplete="off" enterkeyhint="search">
+  paint(`<header class="hero"><div><img src="logo.png" alt=""><h1>DW Connect<small>โรงเรียนดงสว่างวิทยา</small></h1></div><div class="hi">${face()}<b>${hello()} ${teach ? "ครู" : "คุณ"}${esc(bareName(me.name).split(/\s+/)[0])} ${pic("👋", "e")}<span>${esc(me.role)}</span></b></div></header>
+<main class="home">${p ? `<a class="box news" href="#/news"><i aria-hidden="true">${pic("📣")}</i><span><b>${esc(p.title)}</b><span>${esc(p.body)}</span></span></a>` : `<div class="box news"><i aria-hidden="true">${pic("📣")}</i><span><b>ยินดีต้อนรับสู่ DW Connect</b><span>เข้าระบบงานของโรงเรียนได้จากที่นี่ที่เดียว</span></span></div>`}
+<input id="find" type="search" placeholder="ค้นหาระบบ" aria-label="ค้นหาระบบ" autocomplete="off" enterkeyhint="search">
 <div class="box all" id="found" aria-live="polite" hidden></div>
-<div class="box all" id="groups">${favs.length ? `<div><div class="non fav">⭐ แอปที่ใช้บ่อย<a href="#/fav">แก้ไข</a></div><div class="g4">${favs.map(tile).join("")}</div></div>` : '<a class="non fav" href="#/fav">⭐ เลือกแอปที่ใช้บ่อย<span>เพิ่ม</span></a>'}
+<div class="box all" id="groups">${favs.length ? `<div><div class="non fav">${pic("⭐", "e")} แอปที่ใช้บ่อย<a href="#/fav">แก้ไข</a></div><div class="g4">${favs.map(tile).join("")}</div></div>` : `<a class="non fav" href="#/fav">${pic("⭐", "e")} เลือกแอปที่ใช้บ่อย<span>เพิ่ม</span></a>`}
 ${GROUPS.map(([n, bg, ink], i) => { const l = shown.filter(a => a.group === i); return l.length ? `<details open><summary style="background:${bg};color:${ink}">${n}<span>${l.length}</span><s></s></summary><div class="g4">${l.map(tile).join("")}</div></details>` : `<div class="non" style="background:${bg};color:${ink}">${n}<span>เร็ว ๆ นี้</span></div>`; }).join("")}</div></main>`, "#/");
   const flat = s => s.toLowerCase().replace(/[\s-]/g, "");
   $("#find").oninput = e => {
@@ -119,10 +123,10 @@ ${GROUPS.map(([n, bg, ink], i) => { const l = shown.filter(a => a.group === i); 
 /* คำแนะนำครั้งแรก 3 หน้า */
 const PIN = "<p><b>iPhone</b><br>เปิดด้วย Safari กดปุ่มแชร์ แล้วเลือก “เพิ่มไปยังหน้าจอโฮม”</p><p><b>Android</b><br>เปิดด้วย Chrome กดจุดสามจุดมุมขวาบน แล้วเลือก “เพิ่มลงในหน้าจอหลัก”</p>";
 async function guide() {
-  const G = [["🏠", "ทุกระบบอยู่ที่นี่", "<p>แตะไอคอนเพื่อเปิดระบบ<br>หาไม่เจอให้พิมพ์ในช่องค้นหา<br>ระบบที่ใช้ทุกวัน เลือกไว้บนสุดได้ที่ ⭐</p>"], ["🔔", "ดูตัวเลขสีแดง", "<p>ที่แท็บประกาศ คือมีประกาศใหม่<br>ที่แท็บบัญชี คือมีคำตอบเรื่องที่แจ้ง</p><p>พบปัญหาให้กด 🛠️ แจ้งปัญหาการใช้งาน</p>"], ["📱", "เพิ่มไอคอนไว้หน้าจอมือถือ", PIN]];
+  const G = [["🏠", "ทุกระบบอยู่ที่นี่", `<p>แตะไอคอนเพื่อเปิดระบบ<br>หาไม่เจอให้พิมพ์ในช่องค้นหา<br>ระบบที่ใช้ทุกวัน เลือกไว้บนสุดได้ที่ ${pic("⭐", "e")}</p>`], ["🔔", "ดูตัวเลขสีแดง", `<p>ที่แท็บประกาศ คือมีประกาศใหม่<br>ที่แท็บบัญชี คือมีคำตอบเรื่องที่แจ้ง</p><p>พบปัญหาให้กด ${pic("🛠️", "e")} แจ้งปัญหาการใช้งาน</p>`], ["📱", "เพิ่มไอคอนไว้หน้าจอมือถือ", PIN]];
   for (let i = 0; i < G.length; i++) {
     const end = i === G.length - 1, [ic, h, b] = G[i];
-    if (await ask(`<p class="ico">${ic}</p><h2>${h}</h2>${b}<p class="dots" aria-label="หน้า ${i + 1} จาก ${G.length}">${G.map((_, k) => `<i${k === i ? ' class="on"' : ""}></i>`).join("")}</p>`, end ? [["เริ่มใช้งาน"]] : [["ถัดไป"], ["ข้าม", "sec"]]) !== 0) return;
+    if (await ask(`<p class="ico">${pic(ic)}</p><h2>${h}</h2>${b}<p class="dots" aria-label="หน้า ${i + 1} จาก ${G.length}">${G.map((_, k) => `<i${k === i ? ' class="on"' : ""}></i>`).join("")}</p>`, end ? [["เริ่มใช้งาน"]] : [["ถัดไป"], ["ข้าม", "sec"]]) !== 0) return;
   }
 }
 const MAXFAV = 8;
@@ -147,8 +151,8 @@ async function news(live) {
 }
 function account() {
   paint(top("บัญชี") + `<main class="fill"><div class="box who">${face(1)}<span><b>${esc(me.name)}</b><small>${esc(user.email)}</small><em>${esc(me.role)}</em>${me.admin ? "<em>แอดมิน</em>" : ""}</span></div>
-${me.admin ? `<div class="box all"><div class="non" style="background:#e3e7ee;color:#36425a">สำหรับผู้ดูแล</div><div class="g4">${[["#/people", "👥", "รายชื่อผู้ใช้", "o"], ["#/posts", "📣", "ประกาศ", "v"], ["#/apps", "🧩", "จัดการระบบ", "g"], ["#/requests", "🔔", "การแจ้งเตือน", "p"]].map(([h, i, n, c]) => `<a class="ap" href="${h}">${icon({ icon: i, color: c })}<b>${n}</b></a>`).join("")}</div></div>` : ""}
-<div class="box menu"><a href="#/request/me"><i aria-hidden="true">🛠️</i>แจ้งปัญหาการใช้งาน</a><a href="#/mine"><i aria-hidden="true">📨</i>เรื่องที่ฉันแจ้ง</a><button type="button" id="how"><i aria-hidden="true">📖</i>แนะนำการใช้งาน</button><button type="button" id="pin"><i aria-hidden="true">📱</i>วิธีเพิ่มไอคอนไว้หน้าจอมือถือ</button></div>
+${me.admin ? `<div class="box all"><div class="non" style="background:#e3e7ee;color:#36425a">สำหรับผู้ดูแล</div><div class="g4">${[["#/people", "🧑‍🏫", "รายชื่อผู้ใช้", "o"], ["#/posts", "📣", "ประกาศ", "v"], ["#/apps", "🧩", "จัดการระบบ", "g"], ["#/requests", "🔔", "การแจ้งเตือน", "p"]].map(([h, i, n, c]) => `<a class="ap" href="${h}">${icon({ icon: i, color: c })}<b>${n}</b></a>`).join("")}</div></div>` : ""}
+<div class="box menu"><a href="#/request/me"><i aria-hidden="true">${pic("🛠️")}</i>แจ้งปัญหาการใช้งาน</a><a href="#/mine"><i aria-hidden="true">${pic("📨")}</i>เรื่องที่ฉันแจ้ง</a><button type="button" id="how"><i aria-hidden="true">${pic("📖")}</i>แนะนำการใช้งาน</button><button type="button" id="pin"><i aria-hidden="true">${pic("📱")}</i>วิธีเพิ่มไอคอนไว้หน้าจอมือถือ</button></div>
 <div class="box size" role="group" aria-label="ขนาดตัวอักษร"><b>ขนาดตัวอักษร</b><div>${SIZES.map(([z, n]) => `<button type="button" class="btn sec" data-z="${z}" aria-pressed="${load("size", 1) === z}">${n}</button>`).join("")}</div></div>
 <button class="btn sec" id="bye">ออกจากระบบ</button>
 <p class="by">version ${VERSION}</p></main>`, "#/me");
@@ -178,7 +182,7 @@ async function request(live, back, old) {
   $("#save").onclick = async e => {
     const b = e.currentTarget, v = { title: val("title"), app: val("title") === TOPICS[0] ? "" : $("#app-name").value, body: val("body") };
     $("#err").textContent = !v.title ? "เลือกหัวข้อ" : !v.body ? "กรอกรายละเอียด" : ""; if ($("#err").textContent) return;
-    if (await act(b, () => old ? api.resend(old.id, v) : api.sendRequest({ ...v, name: me.name, role: me.role, mail: user.email })) && live()) { await tell('<p class="ico">✅</p><h2>ส่งแล้ว</h2><p>ดูสถานะและคำตอบได้ที่ บัญชี แล้วกด เรื่องที่ฉันแจ้ง</p>'); if (live()) go("#/mine"); }
+    if (await act(b, () => old ? api.resend(old.id, v) : api.sendRequest({ ...v, name: me.name, role: me.role, mail: user.email })) && live()) { await tell(`<p class="ico">${pic("✅")}</p><h2>ส่งแล้ว</h2><p>ดูสถานะและคำตอบได้ที่ บัญชี แล้วกด เรื่องที่ฉันแจ้ง</p>`); if (live()) go("#/mine"); }
   };
 }
 async function resend(live, id) {
@@ -297,7 +301,7 @@ async function appForm(live, id) {
   if (id || !cache.apps) { wait(T, "#/apps"); let l; try { l = await getApps(); } catch (e) { if (live()) broken(T, "#/apps", "", e); return; } if (!live()) return; if (id) { a = l.find(x => x.id === id); if (!a) return go("#/apps"); } }
   if (!id) a.order = Math.max(0, ...cache.apps.map(x => x.order || 0)) + 1;
   const icons = ICONS.includes(a.icon) ? ICONS : [a.icon, ...ICONS];
-  const pick = (n, l, v, cls) => `<div class="picks" role="radiogroup">${l.map(([k, t]) => `<label title="${esc(t)}"><input type="radio" name="${n}" value="${esc(k)}" aria-label="${esc(t)}"${k === v ? " checked" : ""}><span class="${cls ? "t-" + k : ""}">${cls ? "" : esc(k)}</span></label>`).join("")}</div>`;
+  const pick = (n, l, v, cls) => `<div class="picks" role="radiogroup">${l.map(([k, t]) => `<label title="${esc(t)}"><input type="radio" name="${n}" value="${esc(k)}" aria-label="${esc(t)}"${k === v ? " checked" : ""}><span class="${cls ? "t-" + k : ""}">${cls ? "" : pic(k)}</span></label>`).join("")}</div>`;
   paint(top(T, "#/apps") + `<main><div id="demo" class="demo"></div><label>ชื่อใต้ไอคอน<input id="name" maxlength="30" autocomplete="off" value="${esc(a.name)}"></label><label>ลิงก์<input id="link" type="url" inputmode="url" maxlength="1000" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="วางลิงก์ที่ขึ้นต้นด้วย https://" value="${esc(a.link)}"></label><label>กลุ่มงาน${sel("group", GROUPS.map((g, i) => [i, g[0]]), a.group)}</label><div class="fld">รูปไอคอน${pick("icon", icons.map(i => [i, i]), a.icon)}</div><div class="fld">สี${pick("color", COLORS, a.color, 1)}</div>${toggle("pc", "ป้าย “เหมาะกับคอม”", "แสดงใต้ไอคอน", a.pc)}${toggle("show", "แสดงบนหน้าหลัก", "ปิดเพื่อซ่อนชั่วคราวโดยไม่ต้องลบ", a.show)}<p class="err" id="err" role="alert"></p><button class="btn" id="save">บันทึก</button>${id ? '<button class="btn del" id="drop">ลบระบบนี้</button><p class="mut mid">ลบเฉพาะไอคอนใน DW Connect ข้อมูลในระบบเดิมยังอยู่</p>' : ""}</main>`);
   const read = () => ({ name: val("name"), link: val("link"), group: +val("group"), icon: $("[name=icon]:checked").value, color: $("[name=color]:checked").value, pc: $("#pc").checked, show: $("#show").checked, order: a.order || 0 });
   const demo = () => { const v = read(), u = safe(v.link); $("#demo").innerHTML = `<div class="ap">${icon(v, u && !inside(u))}<b>${esc(v.name || "ชื่อระบบ")}</b>${v.pc ? "<em>เหมาะกับคอม</em>" : ""}</div>`; };
