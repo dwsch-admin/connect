@@ -10,8 +10,6 @@ const ARTDIR = new URL("icons/", import.meta.url).href;
 const pic = (e, c) => Object.prototype.hasOwnProperty.call(ART, e) ? `<img src="${ARTDIR}${ART[e]}.png" alt="${c ? "" : e}"${c ? ` class="${c}"` : ""}>` : String(e ?? "").replace(/[&<>"]/g, "");
 const CHECK = "attend"; // รหัสของระบบที่แท็บเช็คชื่อเปิด
 const EMBED = ["adoc"]; // รหัสของระบบที่เปิดซ้อนในแอป เลี่ยงปัญหา Google หลายบัญชีบนมือถือ
-const TRIAL = ["attend"]; // ทดลองเปิดซ้อนเฉพาะแอดมิน
-const embeds = id => EMBED.includes(id) || !!(me && me.admin) && TRIAL.includes(id);
 const START = [
   ["scan", { name: "ตรวจข้อสอบ", link: "https://dwsch-admin.github.io/scan/", group: 0, icon: "📝", color: "p", pc: false, show: true, order: 1 }],
   ["adoc", { name: "A-Doc", link: "", group: 0, icon: "📂", color: "b", pc: true, show: true, order: 2 }],
@@ -75,9 +73,9 @@ const bareName = n => (n || "").trim().replace(/^(นางสาว|นาง|�
 const hello = () => { const h = new Date().getHours(); return "สวัสดีตอน" + (h < 12 ? "เช้า" : h < 16 ? "บ่าย" : "เย็น"); };
 const when = ms => { const day = t => new Date(t).setHours(0, 0, 0, 0), n = Math.round((day(Date.now()) - day(ms)) / 864e5); return n <= 0 ? "วันนี้" : n === 1 ? "เมื่อวาน" : n < 7 ? n + " วันก่อน" : new Date(ms).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "numeric" }); };
 const fresh = ms => Date.now() - ms < 3 * 864e5;
-const icon = (a, badge) => `<i class="ic t-${COLORS.some(c => c[0] === a.color) ? a.color : "b"}" aria-hidden="true">${pic(a.icon)}${badge ? "<u>↗</u>" : ""}</i>`;
+const icon = (a, badge) => `<i class="ic t-${COLORS.some(c => c[0] === a.color) ? a.color : "b"}" aria-hidden="true">${pic(a.icon)}${badge ? "<u>↗︎</u>" : ""}</i>`;
 function tile(a) {
-  const u = safe(a.link), here = u && embeds(a.id), out = u && !here && !inside(u), body = `${icon(a, out)}<b>${esc(a.name)}</b>${a.pc ? "<em>เหมาะกับคอม</em>" : ""}`;
+  const u = safe(a.link), here = u && EMBED.includes(a.id), out = u && !here && !inside(u), body = `${icon(a, out)}<b>${esc(a.name)}</b>${a.pc ? "<em>เหมาะกับคอม</em>" : ""}`;
   return u ? `<a class="ap" href="${here ? "#/open/" + esc(a.id) : esc(u)}"${out ? ' target="_blank" rel="noopener noreferrer"' : ""}>${body}</a>` : `<button type="button" class="ap" data-nolink="${esc(a.name)}">${body}</button>`;
 }
 
@@ -146,12 +144,13 @@ async function favPage(live) {
   });
 }
 async function openApp(live, id) {
-  if (!embeds(id)) return go("#/");
+  if (!EMBED.includes(id)) return go("#/");
   if (!cache.apps) wait("กำลังเปิด", "#/");
   let l; try { l = await getApps(); } catch (e) { if (live()) broken("เปิดระบบ", "#/", "", e); return; }
   if (!live()) return;
   const a = l.find(x => x.id === id && x.show), u = a && safe(a.link); if (!u) return go("#/");
-  paint(`<header class="top"><img src="logo.png" alt=""><h1>${esc(a.name)}</h1><a class="back" href="${esc(u)}" target="_blank" rel="noopener noreferrer">เบราว์เซอร์ ↗</a><a class="back" href="#/">กลับ</a></header><main class="frame"><p class="mut mid">กำลังเปิด…<br>ถ้าไม่ขึ้น ให้กด “เบราว์เซอร์ ↗” ด้านบน</p><iframe src="${esc(u)}" title="${esc(a.name)}" allow="camera; clipboard-write; fullscreen" allowfullscreen></iframe></main>`);
+  paint(`<header class="top"><img src="logo.png" alt=""><h1>${esc(a.name)}</h1><a class="back" href="${esc(u)}" target="_blank" rel="noopener noreferrer">เบราว์เซอร์ ↗︎</a><a class="back" href="#/">กลับ</a></header><main class="frame"><p class="mut mid">กำลังเปิด…<br>ถ้าไม่ขึ้น ให้กด “เบราว์เซอร์ ↗︎” ด้านบน</p><iframe src="${esc(u)}" title="${esc(a.name)}" allow="camera; clipboard-write; fullscreen" allowfullscreen></iframe></main>`);
+  $("iframe").onload = () => $(".frame p")?.remove();
 }
 async function news(live) {
   wait("ประกาศ", "", "#/news");
