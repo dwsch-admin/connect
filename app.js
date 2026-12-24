@@ -27,13 +27,25 @@ const byOrder = l => [...l].sort((a, b) => (a.order || 0) - (b.order || 0) || a.
 /* ---------- ชิ้นส่วนหน้าจอ ---------- */
 const bar = on => `<nav class="tabs" aria-label="เมนูหลัก">${[["#/", "🏠", "หน้าหลัก"], ["check", "✅", "เช็คชื่อ"], ["#/news", "📣", "ประกาศ"], ["#/me", "👤", "บัญชี"]].map(([h, i, t]) => h === "check" ? `<button type="button" data-check><i aria-hidden="true">${i}</i>${t}</button>` : `<a href="${h}"${h === on ? ' class="on" aria-current="page"' : ""}><i aria-hidden="true">${i}</i>${t}</a>`).join("")}</nav>`;
 const top = (t, back) => `<header class="top"><img src="logo.png" alt=""><h1>${t}<small>โรงเรียนดงสว่างวิทยา</small></h1>${back ? `<a class="back" href="${back}">กลับ</a>` : ""}</header>`;
-const paint = (html, tab) => { $app.innerHTML = html + (tab ? bar(tab) : ""); showAsks(); scrollTo(0, 0); };
-let asks = 0; // จำนวนคำขอเพิ่มระบบ แสดงให้แอดมินที่แท็บบัญชีและเมนูคำขอ
-function showAsks() {
+const paint = (html, tab) => { $app.innerHTML = html + (tab ? bar(tab) : ""); showBadges(); scrollTo(0, 0); };
+/* ตัวเลขสีแดง: ประกาศที่ยังไม่อ่าน เรื่องที่รอแอดมิน และเรื่องของฉันที่มีคำตอบใหม่ */
+let waiting = 0, replies = 0;
+const seenKey = () => "dwc-news-" + user.email;
+const lastSeen = () => { try { return +localStorage.getItem(seenKey()) || Date.now() - 3 * 864e5; } catch { return Date.now(); } };
+function sawNews() { try { localStorage.setItem(seenKey(), Math.max(lastSeen(), ...(cache.posts || []).map(p => p.at))); } catch { } showBadges(); }
+function showBadges() {
   $app.querySelectorAll(".n").forEach(x => x.remove());
-  if (asks && me && me.admin) $app.querySelectorAll('.tabs [href="#/me"] i, [href="#/requests"] .ic').forEach(x => x.insertAdjacentHTML("beforeend", `<u class="n">${asks > 99 ? "99+" : asks}</u>`));
+  if (state !== "in") return;
+  const put = (s, n) => n && $app.querySelectorAll(s).forEach(x => x.insertAdjacentHTML("beforeend", `<u class="n">${n > 99 ? "99+" : n}</u>`)), last = lastSeen();
+  put('.tabs [href="#/news"] i', (cache.posts || []).filter(p => p.at > last).length);
+  put('.tabs [href="#/me"] i', waiting + replies); put('.g4 [href="#/requests"] .ic', waiting); put('.menu [href="#/mine"]', replies);
 }
-function checkAsks() { const u = user; if (me && me.admin) within(api.requests()).then(l => { if (user === u) { asks = l.length; showAsks(); } }).catch(console.warn); }
+function checkBadges() {
+  const u = user, set = f => n => { if (user === u) { f(n); showBadges(); } };
+  within(api.countReply(u.email)).then(set(n => replies = n)).catch(console.warn);
+  if (me.admin) within(api.countWait()).then(set(n => waiting = n)).catch(console.warn);
+  getPosts().then(showBadges).catch(console.warn);
+}
 const wait = (t, back, tab) => paint(top(t, back) + '<main><p class="mut mid" role="status">กำลังโหลด…</p></main>', tab);
 const broken = (t, back, tab, e) => { console.warn(e); paint(top(t, back) + `<main><p class="err mid">${why(e)}</p><button class="btn" id="again">ลองใหม่</button></main>`, tab); $("#again").onclick = route; };
 const face = big => `<span class="ava${big ? " big" : ""}">${user.photo && safe(user.photo) ? `<img src="${esc(user.photo)}" alt="" referrerpolicy="no-referrer">` : esc(bareName(me.name)[0] || "?")}</span>`;
@@ -64,7 +76,8 @@ async function act(btn, fn) { // กันกดซ้ำ และแสดง�
 }
 
 const getApps = async f => cache.apps = !f && cache.apps || byOrder(await within(api.apps()));
-const getPosts = async f => cache.posts = !f && cache.posts || await within(api.posts(20));
+let flying = null;
+const getPosts = async f => !f && cache.posts || await (flying ||= within(api.posts(20)).then(l => cache.posts = l).finally(() => flying = null));
 
 /* ---------- หน้าของทุกคน ---------- */
 async function home(live) {
@@ -82,26 +95,56 @@ async function news(live) {
   let l; try { l = await getPosts(true); } catch (e) { if (live()) broken("ประกาศ", "", "#/news", e); return; }
   if (!live()) return;
   paint(top("ประกาศ") + `<main>${l.length ? l.map(p => `<article class="box post"><small>${when(p.at)}${fresh(p.at) ? "<em>ใหม่</em>" : ""}</small><h2>${esc(p.title)}</h2>${p.body ? `<p>${esc(p.body)}</p>` : ""}</article>`).join("") : '<p class="mut mid">ยังไม่มีประกาศ</p>'}</main>`, "#/news");
+  sawNews();
 }
 function account() {
   paint(top("บัญชี") + `<main class="fill"><div class="box who">${face(1)}<span><b>${esc(me.name)}</b><small>${esc(user.email)}</small><em>${esc(me.role)}</em>${me.admin ? "<em>แอดมิน</em>" : ""}</span></div>
-${me.admin ? `<div class="box all"><div class="non" style="background:#e3e7ee;color:#36425a">สำหรับผู้ดูแล</div><div class="g4">${[["#/people", "👥", "รายชื่อผู้ใช้", "o"], ["#/posts", "📣", "ประกาศ", "v"], ["#/apps", "🧩", "จัดการระบบ", "g"], ["#/requests", "💡", "คำขอเพิ่มระบบ", "p"]].map(([h, i, n, c]) => `<a class="ap" href="${h}">${icon({ icon: i, color: c })}<b>${n}</b></a>`).join("")}</div></div>` : ""}
-<div class="box menu"><button type="button" id="help"><i aria-hidden="true">🛠️</i>แจ้งปัญหาการใช้งาน</button><button type="button" id="pin"><i aria-hidden="true">📱</i>วิธีเพิ่มไอคอนไว้หน้าจอมือถือ</button></div>
+${me.admin ? `<div class="box all"><div class="non" style="background:#e3e7ee;color:#36425a">สำหรับผู้ดูแล</div><div class="g4">${[["#/people", "👥", "รายชื่อผู้ใช้", "o"], ["#/posts", "📣", "ประกาศ", "v"], ["#/apps", "🧩", "จัดการระบบ", "g"], ["#/requests", "🔔", "การแจ้งเตือน", "p"]].map(([h, i, n, c]) => `<a class="ap" href="${h}">${icon({ icon: i, color: c })}<b>${n}</b></a>`).join("")}</div></div>` : ""}
+<div class="box menu"><a href="#/request/me"><i aria-hidden="true">🛠️</i>แจ้งปัญหาการใช้งาน</a><a href="#/mine"><i aria-hidden="true">📨</i>เรื่องที่ฉันแจ้ง</a><button type="button" id="pin"><i aria-hidden="true">📱</i>วิธีเพิ่มไอคอนไว้หน้าจอมือถือ</button></div>
 <button class="btn sec" id="bye">ออกจากระบบ</button>
 <p class="by">version ${VERSION}</p></main>`, "#/me");
-  checkAsks();
-  $("#help").onclick = () => tell('<p class="ico">💬</p><h2>แจ้งปัญหาการใช้งาน<br>ที่ไลน์ครูอนันต์ธวัฒน์</h2>');
+  checkBadges();
   $("#pin").onclick = () => tell("<h2>เพิ่มไอคอนไว้หน้าจอมือถือ</h2><p><b>iPhone</b><br>เปิดด้วย Safari กดปุ่มแชร์ แล้วเลือก “เพิ่มไปยังหน้าจอโฮม”</p><p><b>Android</b><br>เปิดด้วย Chrome กดจุดสามจุดมุมขวาบน แล้วเลือก “เพิ่มลงในหน้าจอหลัก”</p>");
   $("#bye").onclick = async b => { if (await ask("<h2>ออกจากระบบ?</h2><p>ระบบตรวจข้อสอบในเครื่องนี้จะออกจากระบบด้วย</p>", [["ออกจากระบบ", "del"], ["ยกเลิก", "sec"]]) === 0) { try { await within(api.leave()); history.replaceState(null, "", "#/"); } catch (e) { tell(`<p>${why(e)}</p>`); } } };
 }
 
-function request(live) {
-  paint(top("แจ้งเพิ่มระบบ", "#/") + `<main><p class="mut">อยากให้ DW Connect มีระบบอะไรเพิ่ม เขียนบอกผู้ดูแลได้ที่นี่</p><label>ชื่อระบบที่อยากได้<input id="title" maxlength="100" autocomplete="off" placeholder="เช่น จองห้องประชุม"></label><label>รายละเอียด<textarea id="body" rows="5" maxlength="1000" placeholder="ใช้ทำอะไร ใครใช้บ้าง ถ้ามีลิงก์อยู่แล้วใส่มาได้เลย"></textarea></label><p class="err" id="err" role="alert"></p><button class="btn" id="save">ส่งคำขอ</button></main>`);
+const TOPICS = ["ขอเพิ่มระบบใหม่", "ข้อมูลไม่ถูกต้อง", "ลิงก์เสียหรือเปิดผิดหน้า", "อื่น ๆ"];
+const STATES = { wait: "รอดำเนินการ", doing: "กำลังดำเนินการ", back: "ส่งคืนคำขอ", done: "ดำเนินการแล้ว" };
+const pill = s => STATES[s] ? `<em class="s-${s}">${STATES[s]}</em>` : "";
+const clock = ms => when(ms) + " " + new Date(ms).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" }) + " น.";
+const talk = r => (r.log || []).map(m => `<div class="msg"><small><b>${esc(m.n)}</b> · ${clock(m.at)}</small>${pill(m.s)}${m.t ? `<p>${esc(m.t)}</p>` : ""}</div>`).join("");
+const about = r => `<h2>${esc(r.title)}</h2>${r.app ? `<small>ระบบ: ${esc(r.app)}</small>` : ""}${r.body ? `<p>${esc(r.body)}</p>` : ""}`;
+
+async function request(live, back, old) {
+  const T = old ? "แก้ไขแล้วส่งใหม่" : "แจ้งปัญหาการใช้งาน";
+  if (!cache.apps) { wait(T, back); try { await getApps(); } catch (e) { console.warn(e); } if (!live()) return; }
+  const names = (cache.apps || []).filter(a => a.show && a.id !== "request").map(a => a.name), v0 = old || { title: "", app: "", body: "" };
+  if (v0.app && !names.includes(v0.app)) names.push(v0.app);
+  paint(top(T, back) + `<main>${old ? talk(old) : ""}<label>หัวข้อ${sel("title", [["", "เลือกหัวข้อ"], ...TOPICS.map(x => [x, x])], v0.title)}</label><label id="which">เกี่ยวกับระบบไหน (ไม่บังคับ)${sel("app-name", [["", "ไม่ระบุ"], ...names.map(x => [x, x])], v0.app || "")}</label><label>รายละเอียด<textarea id="body" rows="5" maxlength="1000">${esc(v0.body)}</textarea></label><p class="mut">ผู้ดูแลจะเห็นชื่อผู้ส่ง ครูคนอื่นไม่เห็นเรื่องนี้</p><p class="err" id="err" role="alert"></p><button class="btn" id="save">ส่ง</button></main>`);
+  const HINT = { [TOPICS[0]]: "อยากได้ระบบอะไร ใช้ทำอะไร ถ้ามีลิงก์อยู่แล้วใส่มาได้เลย", [TOPICS[1]]: "ข้อมูลไหนผิด และที่ถูกคืออะไร", [TOPICS[2]]: "กดแล้วเกิดอะไรขึ้น" };
+  const fit = () => { const x = $("#title").value; $("#which").hidden = x === TOPICS[0]; $("#body").placeholder = HINT[x] || "เขียนรายละเอียดที่อยากบอกผู้ดูแล"; };
+  $("#title").onchange = fit; fit();
   $("#save").onclick = async e => {
-    const b = e.currentTarget, v = { title: val("title"), body: val("body"), name: me.name, mail: user.email };
-    if (!v.title) { $("#err").textContent = "กรอกชื่อระบบที่อยากได้"; return; }
-    if (await act(b, () => api.sendRequest(v)) && live()) { await tell('<p class="ico">✅</p><h2>ส่งคำขอแล้ว</h2><p>ผู้ดูแลจะเห็นคำขอนี้ในระบบ</p>'); if (live()) go("#/"); }
+    const b = e.currentTarget, v = { title: val("title"), app: val("title") === TOPICS[0] ? "" : $("#app-name").value, body: val("body") };
+    $("#err").textContent = !v.title ? "เลือกหัวข้อ" : !v.body ? "กรอกรายละเอียด" : ""; if ($("#err").textContent) return;
+    if (await act(b, () => old ? api.resend(old.id, v) : api.sendRequest({ ...v, name: me.name, role: me.role, mail: user.email })) && live()) { await tell('<p class="ico">✅</p><h2>ส่งแล้ว</h2><p>ดูสถานะและคำตอบได้ที่ บัญชี แล้วกด เรื่องที่ฉันแจ้ง</p>'); if (live()) go("#/mine"); }
   };
+}
+async function resend(live, id) {
+  wait("แก้ไขแล้วส่งใหม่", "#/mine");
+  let r; try { r = await within(api.request(id)); } catch (e) { if (live()) broken("แก้ไขแล้วส่งใหม่", "#/mine", "", e); return; }
+  if (!live()) return;
+  if (!r || r.mail !== user.email || r.st !== "back") return go("#/mine");
+  return request(live, "#/mine", r);
+}
+async function mine(live) {
+  wait("เรื่องที่ฉันแจ้ง", "#/me");
+  let l; try { l = await within(api.myRequests(user.email)); } catch (e) { if (live()) broken("เรื่องที่ฉันแจ้ง", "#/me", "", e); return; }
+  if (!live()) return;
+  l.sort((a, b) => a.seen - b.seen || b.at - a.at);
+  paint(top("เรื่องที่ฉันแจ้ง", "#/me") + `<main>${l.map(r => `<article class="box post">${pill(r.st)}${r.seen ? "" : "<em>มีคำตอบใหม่</em>"}${about(r)}<small>ส่งเมื่อ ${clock(r.at)}</small>${talk(r)}${r.st === "back" ? `<a class="btn" href="#/resend/${esc(r.id)}">แก้ไขแล้วส่งใหม่</a>` : ""}</article>`).join("") || '<p class="mut mid">ยังไม่เคยแจ้งเรื่อง</p>'}<a class="btn sec" href="#/request/me">แจ้งเรื่องใหม่</a></main>`);
+  const unread = l.filter(r => !r.seen).map(r => r.id), u = user;
+  if (unread.length) within(api.sawReplies(unread)).then(() => { if (user === u) { replies = 0; showBadges(); } }).catch(console.warn);
 }
 
 /* ---------- หน้าผู้ดูแล ---------- */
@@ -139,15 +182,34 @@ async function posts(live) {
   let l; try { l = await getPosts(true); } catch (e) { if (live()) broken("จัดการประกาศ", "#/me", "", e); return; }
   if (!live()) return;
   paint(top("จัดการประกาศ", "#/me") + `<main><div class="head"><div><h2>ประกาศทั้งหมด</h2><p class="mut">${l.length} เรื่อง</p></div><a class="btn" href="#/post">เขียนประกาศ</a></div>${l.map(p => `<div class="box post"><small>${when(p.at)}</small><h2>${esc(p.title)}</h2><div class="duo"><a class="btn sec" href="#/post/${esc(p.id)}">แก้ไข</a><button class="btn del" data-drop="${esc(p.id)}">ลบ</button></div></div>`).join("") || '<p class="mut mid">ยังไม่มีประกาศ</p>'}</main>`);
+  sawNews();
   $app.querySelectorAll("[data-drop]").forEach(b => b.onclick = async () => { const p = l.find(x => x.id === b.dataset.drop); if (await ask(`<h2>ลบประกาศนี้?</h2><p>${esc(p.title)}</p>`, [["ลบ", "del"], ["ยกเลิก", "sec"]]) === 0 && await act(b, () => api.dropPost(p.id))) { cache.posts = null; if (live()) route(); } });
 }
-async function requests(live) {
-  wait("คำขอเพิ่มระบบ", "#/me");
-  let l; try { l = await within(api.requests()); } catch (e) { if (live()) broken("คำขอเพิ่มระบบ", "#/me", "", e); return; }
+let doneTab = false;
+async function requests(live, id) {
+  if (id) return requestView(live, id);
+  wait("การแจ้งเตือน", "#/me");
+  let l; try { l = await within(api.requests()); } catch (e) { if (live()) broken("การแจ้งเตือน", "#/me", "", e); return; }
   if (!live()) return;
-  asks = l.length;
-  paint(top("คำขอเพิ่มระบบ", "#/me") + `<main><p class="mut">${l.length ? l.length + " คำขอ ลบเมื่อจัดการเสร็จแล้ว" : ""}</p>${l.map(r => `<article class="box post"><small>${when(r.at)}</small><h2>${esc(r.title)}</h2>${r.body ? `<p>${esc(r.body)}</p>` : ""}<small>จาก ${esc(r.name)}<br>${esc(r.mail)}</small><button class="btn del" data-drop="${esc(r.id)}">ลบคำขอ</button></article>`).join("") || '<p class="mut mid">ยังไม่มีคำขอ</p>'}</main>`);
-  $app.querySelectorAll("[data-drop]").forEach(b => b.onclick = async () => { const r = l.find(x => x.id === b.dataset.drop); if (await ask(`<h2>ลบคำขอนี้?</h2><p>${esc(r.title)}</p>`, [["ลบ", "del"], ["ยกเลิก", "sec"]]) === 0 && await act(b, () => api.dropRequest(r.id)) && live()) route(); });
+  const order = Object.keys(STATES), part = d => l.filter(r => (r.st === "done") === d);
+  l.sort((a, b) => order.indexOf(a.st) - order.indexOf(b.st) || b.at - a.at);
+  const show = () => {
+    paint(top("การแจ้งเตือน", "#/me") + `<main><div class="duo two"><button type="button" class="btn${doneTab ? " sec" : ""}" data-t="0" aria-pressed="${!doneTab}">ยังไม่เสร็จ (${part(false).length})</button><button type="button" class="btn${doneTab ? "" : " sec"}" data-t="1" aria-pressed="${doneTab}">ดำเนินการแล้ว (${part(true).length})</button></div>${part(doneTab).map(r => `<a class="box post" href="#/requests/${esc(r.id)}">${pill(r.st)}${r.re && r.st === "wait" ? "<em>แก้ไขแล้วส่งใหม่</em>" : ""}${about(r)}<small>จาก ${esc(r.name)}${r.role ? ` (${esc(r.role)})` : ""} · ${clock(r.at)}</small><small class="more">แตะเพื่อดูและตอบกลับ</small></a>`).join("") || '<p class="mut mid">ไม่มีเรื่องในหมวดนี้</p>'}</main>`);
+    $app.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { doneTab = b.dataset.t === "1"; show(); });
+  };
+  show();
+}
+async function requestView(live, id) {
+  const T = "รายละเอียดเรื่องที่แจ้ง"; wait(T, "#/requests");
+  let r; try { r = await within(api.request(id)); } catch (e) { if (live()) broken(T, "#/requests", "", e); return; }
+  if (!live()) return; if (!r) return go("#/requests");
+  const b = (s, c) => `<button type="button" class="btn ${c}" data-s="${s}"${r.st === s ? " disabled" : ""}>${STATES[s]}</button>`;
+  paint(top(T, "#/requests") + `<main><article class="box post">${pill(r.st)}${about(r)}<small>จาก ${esc(r.name)}${r.role ? ` (${esc(r.role)})` : ""}<br>${esc(r.mail)}<br>${clock(r.at)}</small>${talk(r)}</article><label>ข้อความถึงผู้แจ้ง<textarea id="msg" rows="3" maxlength="1000" placeholder="เห็นเฉพาะผู้แจ้งกับแอดมิน"></textarea></label><p class="err" id="err" role="alert"></p><button type="button" class="btn sec" data-s="">ส่งข้อความอย่างเดียว</button><div class="fld">เปลี่ยนสถานะ ข้อความที่พิมพ์ไว้จะส่งไปด้วย</div><div class="duo two">${b("doing", "sec")}${b("done", "")}</div>${b("back", "del")}</main>`);
+  $app.querySelectorAll("[data-s]").forEach(x => x.onclick = async () => {
+    const s = x.dataset.s, t = val("msg"), err = $("#err");
+    err.textContent = !s && !t ? "พิมพ์ข้อความก่อน" : s === "back" && !t ? "พิมพ์ข้อความบอกผู้แจ้งว่าต้องแก้อะไร" : ""; if (err.textContent) { $("#msg").focus(); return; }
+    if (await act(x, () => api.reply(id, s || r.st, { n: me.name, s, t, at: Date.now() }, r.mail === user.email)) && live()) { checkBadges(); route(); }
+  });
 }
 async function postForm(live, id) {
   let p = { title: "", body: "" }; const T = id ? "แก้ไขประกาศ" : "เขียนประกาศ";
@@ -203,7 +265,7 @@ function gate() {
     $("#other").onclick = () => api.leave(); $("#again").onclick = () => enter(user); return;
   }
   const ua = navigator.userAgent, line = /\bLine\//i.test(ua), inApp = line || /FBAN|FBAV|Instagram|MessengerLite/i.test(ua);
-  card(`<h1>DW Connect</h1><p>รวมระบบงานของโรงเรียน<br>ดงสว่างวิทยา</p>${inApp ? `<p>หน้านี้เปิดอยู่ในแอปอื่น Google จึงไม่ให้เข้าสู่ระบบ</p>${line ? `<a class="btn" href="${esc(location.origin + location.pathname)}?openExternalBrowser=1">เปิดในเบราว์เซอร์</a>` : "<p>ให้เปิดลิงก์นี้ใน Safari หรือ Chrome</p>"}` : '<button class="btn" id="in">เข้าสู่ระบบด้วย Google</button><p class="mut">สำหรับครูและบุคลากรที่มีชื่อในระบบ</p>'}<p class="err" id="err" role="alert"></p>`);
+  card(`<h1>DW Connect</h1><p>รวมระบบงานของโรงเรียน<br>ดงสว่างวิทยา</p>${inApp ? `<p>หน้านี้เปิดอยู่ในแอปอื่น Google จึงไม่ให้เข้าสู่ระบบ</p>${line ? `<a class="btn" href="${esc(location.origin + location.pathname)}?openExternalBrowser=1">เปิดในเบราว์เซอร์</a>` : "<p>ให้เปิดลิงก์นี้ใน Safari หรือ Chrome</p>"}` : '<button class="btn" id="in">เข้าสู่ระบบด้วย Google</button><p class="mut">สำหรับครูและบุคลากรที่มีชื่อในระบบ<br>เข้าไม่ได้ ติดต่อไลน์ครูอนันต์ธวัฒน์</p>'}<p class="err" id="err" role="alert"></p>`);
   if ($("#in")) $("#in").onclick = async e => {
     const b = e.currentTarget, err = $("#err"); b.disabled = true; err.textContent = "";
     try { await api.signIn(); } catch (x) { const c = x && x.code || ""; console.warn(c); err.textContent = /popup-closed|cancelled/.test(c) ? "" : /popup-blocked/.test(c) ? "เบราว์เซอร์ปิดกั้นหน้าต่าง Google ให้อนุญาตป๊อปอัปแล้วกดอีกครั้ง" : /network/.test(c) ? "ไม่มีอินเทอร์เน็ต" : /user-disabled/.test(c) ? "บัญชีนี้ถูกปิดการใช้งาน" : "เข้าสู่ระบบไม่ได้ ลองใหม่อีกครั้ง"; }
@@ -211,17 +273,17 @@ function gate() {
   };
 }
 async function enter(u) {
-  user = u; me = null; asks = 0; cache = { apps: null, posts: null };
+  user = u; me = null; waiting = replies = 0; cache = { apps: null, posts: null };
   if (!u) { state = "out"; return route(); }
   state = "load"; route();
-  try { const p = await within(api.person(u.email)); if (user !== u) return; me = p; state = p ? "in" : "none"; checkAsks(); }
+  try { const p = await within(api.person(u.email)); if (user !== u) return; me = p; state = p ? "in" : "none"; if (p) checkBadges(); }
   catch (e) { if (user !== u) return; console.warn(e); state = "fail"; problem = "อ่านข้อมูลบัญชีไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่"; }
   route();
 }
 let listening = false;
 async function start() {
   state = "load"; route();
-  try { api = window.CONNECT_API || await within(import("./firebase.js?v=3")); if (!listening) { listening = true; api.onUser(enter); } }
+  try { api = window.CONNECT_API || await within(import("./firebase.js?v=4")); if (!listening) { listening = true; api.onUser(enter); } }
   catch (e) { console.warn(e); state = "fail"; problem = "เชื่อมต่อระบบไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่"; route(); }
 }
 
@@ -233,7 +295,9 @@ function route() {
   if (ADMIN[page]) return me.admin ? ADMIN[page](live, key) : go("#/");
   if (page === "news") return news(live);
   if (page === "me") return account();
-  if (page === "request") return request(live);
+  if (page === "request") return request(live, key === "me" ? "#/me" : "#/");
+  if (page === "resend") return resend(live, key);
+  if (page === "mine") return mine(live);
   return home(live);
 }
 addEventListener("hashchange", route);
@@ -241,7 +305,7 @@ addEventListener("scroll", () => document.documentElement.classList.toggle("down
 let away = 0; // กลับมาเปิดหลังพักไว้เกิน 5 นาที ให้โหลดประกาศและลิงก์ใหม่
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) { away = Date.now(); return; }
-  if (state === "in" && away && Date.now() - away > 3e5 && /^#?\/?$|^#\/news/.test(location.hash) && !document.querySelector("dialog")) { cache = { apps: null, posts: null }; checkAsks(); route(); }
+  if (state === "in" && away && Date.now() - away > 3e5 && /^#?\/?$|^#\/news/.test(location.hash) && !document.querySelector("dialog")) { cache = { apps: null, posts: null }; checkBadges(); route(); }
 });
 $app.addEventListener("click", async e => {
   const x = e.target.closest("[data-nolink]"); if (x) return noLink(x.dataset.nolink);
