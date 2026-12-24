@@ -82,7 +82,7 @@ function account() {
 ${me.admin ? `<div class="box all"><div class="non" style="background:#e3e7ee;color:#36425a">สำหรับผู้ดูแล</div><div class="g4">${[["#/people", "👥", "รายชื่อผู้ใช้", "o"], ["#/posts", "📣", "ประกาศ", "v"], ["#/apps", "🧩", "จัดการระบบ", "g"]].map(([h, i, n, c]) => `<a class="ap" href="${h}">${icon({ icon: i, color: c })}<b>${n}</b></a>`).join("")}</div></div>` : ""}
 <div class="box menu"><button type="button" id="help"><i aria-hidden="true">🛠️</i>แจ้งปัญหาการใช้งาน</button><button type="button" id="pin"><i aria-hidden="true">📱</i>วิธีเพิ่มไอคอนไว้หน้าจอมือถือ</button></div>
 <button class="btn sec" id="bye">ออกจากระบบ</button>
-<p class="by">พัฒนาระบบโดย<br>นายอนันต์ธวัฒน์ แสงศิรินาวิน<br>ครูโรงเรียนดงสว่างวิทยา<br>version ${VERSION}</p></main>`, "#/me");
+<p class="by">version ${VERSION}</p></main>`, "#/me");
   $("#help").onclick = () => tell('<p class="ico">💬</p><h2>แจ้งปัญหาการใช้งาน<br>ที่ไลน์ครูอนันต์ธวัฒน์</h2>');
   $("#pin").onclick = () => tell("<h2>เพิ่มไอคอนไว้หน้าจอมือถือ</h2><p><b>iPhone</b><br>เปิดด้วย Safari กดปุ่มแชร์ แล้วเลือก “เพิ่มไปยังหน้าจอโฮม”</p><p><b>Android</b><br>เปิดด้วย Chrome กดจุดสามจุดมุมขวาบน แล้วเลือก “เพิ่มลงในหน้าจอหลัก”</p>");
   $("#bye").onclick = async b => { if (await ask("<h2>ออกจากระบบ?</h2><p>ระบบตรวจข้อสอบในเครื่องนี้จะออกจากระบบด้วย</p>", [["ออกจากระบบ", "del"], ["ยกเลิก", "sec"]]) === 0) { try { await within(api.leave()); history.replaceState(null, "", "#/"); } catch (e) { tell(`<p>${why(e)}</p>`); } } };
