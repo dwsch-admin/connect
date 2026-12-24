@@ -195,6 +195,7 @@ function route() {
   return home(live);
 }
 addEventListener("hashchange", route);
+addEventListener("scroll", () => document.documentElement.classList.toggle("down", scrollY > 40), { passive: true }); // เลื่อนลงแล้วให้แถบบนสุดทึบ
 let away = 0; // กลับมาเปิดหลังพักไว้เกิน 5 นาที ให้โหลดประกาศและลิงก์ใหม่
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) { away = Date.now(); return; }

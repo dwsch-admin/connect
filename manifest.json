@@ -1,0 +1,11 @@
+{
+  "name": "DW Connect โรงเรียนดงสว่างวิทยา",
+  "short_name": "DW Connect",
+  "lang": "th",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#7a1f2b",
+  "background_color": "#7a1f2b",
+  "icons": [{ "src": "logo.png", "sizes": "315x315", "type": "image/png" }]
+}
