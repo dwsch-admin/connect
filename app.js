@@ -1,5 +1,5 @@
 /* DW Connect: หน้ารวมระบบของโรงเรียนดงสว่างวิทยา */
-const VERSION = "2026.12.24";
+const VERSION = "2026.12.25";
 const GROUPS = [["กลุ่มบริหารวิชาการ", "#dceafd", "#1f449c"], ["กลุ่มบริหารงบประมาณ", "#dcf9e4", "#1c6238"], ["กลุ่มบริหารงานบุคคล", "#ece7fe", "#5a26a8"], ["กลุ่มบริหารกิจการนักเรียน", "#fce5ef", "#98174f"], ["กลุ่มบริหารทั่วไป", "#ffecd4", "#95380f"]];
 const ROLES = ["ผอ.", "รองผอ.", "ครู", "ครูผู้ช่วย", "ครูอัตราจ้าง", "บุคลากร"];
 const COLORS = [["b", "ฟ้า"], ["p", "ชมพู"], ["g", "เขียว"], ["o", "ส้ม"], ["v", "ม่วง"]];
@@ -10,6 +10,8 @@ const ARTDIR = new URL("icons/", import.meta.url).href;
 const pic = (e, c) => Object.prototype.hasOwnProperty.call(ART, e) ? `<img src="${ARTDIR}${ART[e]}.png" alt="${c ? "" : e}"${c ? ` class="${c}"` : ""}>` : String(e ?? "").replace(/[&<>"]/g, "");
 const CHECK = "attend"; // รหัสของระบบที่แท็บเช็คชื่อเปิด
 const EMBED = ["adoc"]; // รหัสของระบบที่เปิดซ้อนในแอป เลี่ยงปัญหา Google หลายบัญชีบนมือถือ
+const LINK = "https://dwsch-admin.github.io/connect/";
+const DESK = matchMedia("(hover:hover) and (pointer:fine)").matches; // คอม: A-Doc เปิดแท็บใหม่เต็มจอ
 const START = [
   ["scan", { name: "ตรวจข้อสอบ", link: "https://dwsch-admin.github.io/scan/", group: 0, icon: "📝", color: "p", pc: false, show: true, order: 1 }],
   ["adoc", { name: "A-Doc", link: "", group: 0, icon: "📂", color: "b", pc: true, show: true, order: 2 }],
@@ -25,6 +27,8 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 const within = (p, ms = 20000) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(Object.assign(new Error("หมดเวลา"), { code: "timeout" })), ms))]);
 const safe = u => /^https:\/\/[^\s"<>]+$/i.test(u || "") ? u : "";
 const inside = u => { try { return new URL(u).origin === location.origin; } catch { return false; } };
+// ลิงก์ในข้อความกดได้ เฉพาะ https
+const links = s => String(s ?? "").split(/(https:\/\/[!#-;=?-~]+)/).map((x, i) => { if (!(i % 2)) return esc(x); const u = x.replace(/[.,;:!?')\]]+$/, ""); return `<a class="lk" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(u)}</a>` + esc(x.slice(u.length)); }).join("");
 const why = e => /permission-denied|unauthenticated/.test(e && e.code || "") ? "บัญชีนี้ไม่มีสิทธิ์ทำรายการนี้" : "ทำรายการไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่";
 const go = h => { if (location.hash === h) route(); else location.hash = h; };
 const byOrder = l => [...l].sort((a, b) => (a.order || 0) - (b.order || 0) || a.name.localeCompare(b.name, "th"));
@@ -40,6 +44,19 @@ const keep = (k, v) => { try { localStorage.setItem("dwc-" + k, JSON.stringify(v
 const SIZES = [[1, "ปกติ"], [1.15, "ใหญ่"], [1.3, "ใหญ่มาก"]];
 const setSize = () => { const z = load("size", 1); document.documentElement.style.setProperty("--z", SIZES.some(s => s[0] === z) ? z : 1); };
 setSize();
+const THEMES = [["light", "สว่าง"], ["dark", "มืด"], ["auto", "ตามเครื่อง"]], night = matchMedia("(prefers-color-scheme:dark)");
+const setTheme = () => { const v = load("theme", "light"); document.documentElement.classList.toggle("dark", v === "dark" || v === "auto" && night.matches); };
+setTheme(); night.addEventListener?.("change", setTheme);
+/* แถบบอกเมื่อเน็ตหลุด */
+const net = Object.assign(document.createElement("div"), { id: "net", hidden: true }); net.setAttribute("role", "status"); document.body.append(net);
+const setNet = () => { net.hidden = navigator.onLine; net.textContent = navigator.onLine ? "" : "ไม่มีอินเทอร์เน็ต"; };
+setNet(); addEventListener("online", setNet); addEventListener("offline", setNet);
+/* ประกาศที่ยังไม่หมดอายุ เรื่องปักหมุดอยู่บน วันที่ใช้เวลาไทย */
+const thai = ms => new Date(ms + 7 * 36e5), today = () => thai(Date.now()).toISOString().slice(0, 10);
+const ended = p => !!p.end && p.end < today();
+const current = l => (l || []).filter(p => !ended(p)).sort((a, b) => !!b.pin - !!a.pin || b.at - a.at);
+const dateText = d => new Date(d + "T12:00:00+07:00").toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "numeric" });
+const stamp = ms => new Date(ms).toLocaleString("th-TH", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Bangkok" }) + " น.";
 /* ตัวเลขสีแดง: ประกาศที่ยังไม่อ่าน เรื่องที่รอแอดมิน และเรื่องของฉันที่มีคำตอบใหม่ */
 let waiting = 0, replies = 0;
 const seenKey = () => "dwc-news-" + user.email;
@@ -57,7 +74,7 @@ function showBadges() {
     });
     shownN[s] = n;
   };
-  put('.tabs [href="#/news"] i', (cache.posts || []).filter(p => p.at > last).length);
+  put('.tabs [href="#/news"] i', current(cache.posts).filter(p => p.at > last).length);
   put('.tabs [href="#/me"] i', waiting + replies); put('.g4 [href="#/requests"] .ic', waiting); put('.menu [href="#/mine"]', replies);
 }
 function checkBadges() {
@@ -75,8 +92,8 @@ const when = ms => { const day = t => new Date(t).setHours(0, 0, 0, 0), n = Math
 const fresh = ms => Date.now() - ms < 3 * 864e5;
 const icon = (a, badge) => `<i class="ic t-${COLORS.some(c => c[0] === a.color) ? a.color : "b"}" aria-hidden="true">${pic(a.icon)}${badge ? "<u>↗︎</u>" : ""}</i>`;
 function tile(a) {
-  const u = safe(a.link), here = u && EMBED.includes(a.id), out = u && !here && !inside(u), body = `${icon(a, out)}<b>${esc(a.name)}</b>${a.pc ? "<em>เหมาะกับคอม</em>" : ""}`;
-  return u ? `<a class="ap" href="${here ? "#/open/" + esc(a.id) : esc(u)}"${out ? ' target="_blank" rel="noopener noreferrer"' : ""}>${body}</a>` : `<button type="button" class="ap" data-nolink="${esc(a.name)}">${body}</button>`;
+  const u = safe(a.link), here = u && !DESK && EMBED.includes(a.id), out = u && !here && !inside(u), body = `${icon(a, out)}<b>${esc(a.name)}</b>${a.pc ? "<em>เหมาะกับคอม</em>" : ""}`;
+  return u ? `<a class="ap" data-use="${esc(a.name)}" href="${here ? "#/open/" + esc(a.id) : esc(u)}"${out ? ' target="_blank" rel="noopener noreferrer"' : ""}>${body}</a>` : `<button type="button" class="ap" data-nolink="${esc(a.name)}">${body}</button>`;
 }
 
 function ask(html, buttons) { // คืนลำดับปุ่มที่กด หรือ -1 เมื่อปิด
@@ -97,7 +114,7 @@ async function act(btn, fn) { // กันกดซ้ำ และแสดง�
 
 const getApps = async f => cache.apps = !f && cache.apps || byOrder(await within(api.apps()));
 let flying = null;
-const getPosts = async f => !f && cache.posts || await (flying ||= within(api.posts(20)).then(l => cache.posts = l).finally(() => flying = null));
+const getPosts = async f => !f && cache.posts || await (flying ||= within(api.posts(30)).then(l => cache.posts = l).finally(() => flying = null));
 
 /* ---------- หน้าของทุกคน ---------- */
 async function home(live) {
@@ -106,13 +123,15 @@ async function home(live) {
   try { [apps, posts] = await Promise.all([getApps(), getPosts()]); } catch (e) { if (live()) broken("DW Connect", "", "#/", e); return; }
   if (!live()) return;
   const favs = load("fav-" + user.email, []).map(id => apps.find(a => a.id === id && a.show)).filter(Boolean);
-  const p = posts[0], teach = /^ครู/.test(me.role), shown = apps.filter(a => a.show);
+  const p = current(posts)[0], teach = /^ครู/.test(me.role), shown = apps.filter(a => a.show);
   paint(`<header class="hero"><div><img src="logo.png" alt=""><h1>DW Connect<small>โรงเรียนดงสว่างวิทยา</small></h1></div><div class="hi">${face()}<b>${hello()} ${teach ? "ครู" : "คุณ"}${esc(bareName(me.name).split(/\s+/)[0])} ${pic("👋", "e")}<span>${esc(me.role)}</span></b></div></header>
-<main class="home">${p ? `<a class="box news" href="#/news"><i aria-hidden="true">${pic("📣")}</i><span><b>${esc(p.title)}</b><span>${esc(p.body)}</span></span></a>` : `<div class="box news"><i aria-hidden="true">${pic("📣")}</i><span><b>ยินดีต้อนรับสู่ DW Connect</b><span>เข้าระบบงานของโรงเรียนได้จากที่นี่ที่เดียว</span></span></div>`}
+<main class="home">${p ? `<a class="box news" href="#/news"><i aria-hidden="true">${pic("📣")}</i><span><b>${p.pin ? "📌 " : ""}${esc(p.title)}</b><span>${esc(p.body)}</span></span></a>` : `<div class="box news"><i aria-hidden="true">${pic("📣")}</i><span><b>ยินดีต้อนรับสู่ DW Connect</b><span>เข้าระบบงานของโรงเรียนได้จากที่นี่ที่เดียว</span></span></div>`}
 <input id="find" type="search" placeholder="ค้นหาระบบ" aria-label="ค้นหาระบบ" autocomplete="off" enterkeyhint="search">
 <div class="box all" id="found" aria-live="polite" hidden></div>
 <div class="box all" id="groups">${favs.length ? `<div><div class="non fav">${pic("⭐", "e")} แอปที่ใช้บ่อย<a href="#/fav">แก้ไข</a></div><div class="g4">${favs.map(tile).join("")}</div></div>` : `<a class="non fav" href="#/fav">${pic("⭐", "e")} เลือกแอปที่ใช้บ่อย<span>เพิ่ม</span></a>`}
-${GROUPS.map(([n, bg, ink], i) => { const l = shown.filter(a => a.group === i); return l.length ? `<details open><summary style="background:${bg};color:${ink}">${n}<span>${l.length}</span><s></s></summary><div class="g4">${l.map(tile).join("")}</div></details>` : `<div class="non" style="background:${bg};color:${ink}">${n}<span>เร็ว ๆ นี้</span></div>`; }).join("")}</div></main>`, "#/");
+${GROUPS.map(([n, bg, ink], i) => { const l = shown.filter(a => a.group === i); return l.length ? `<details open><summary style="background:${bg};color:${ink}">${n}<span>${l.length}</span><s></s></summary><div class="g4">${l.map(tile).join("")}</div></details>` : `<div class="non" style="background:${bg};color:${ink}">${n}<span>เร็ว ๆ นี้</span></div>`; }).join("")}</div>
+<div class="box stat" id="stat" hidden></div></main>`, "#/");
+  showStats();
   const flat = s => s.toLowerCase().replace(/[\s-]/g, "");
   $("#find").oninput = e => {
     const q = flat(e.target.value), l = q ? shown.filter(a => flat(a.name + "|" + (GROUPS[a.group] || [""])[0]).includes(q)) : [];
@@ -120,6 +139,40 @@ ${GROUPS.map(([n, bg, ink], i) => { const l = shown.filter(a => a.group === i); 
     $("#found").innerHTML = l.length ? `<div class="g4">${l.map(tile).join("")}</div>` : '<p class="mut mid">ไม่พบระบบนี้</p>';
   };
   if (!load("guide-" + user.email, false)) { keep("guide-" + user.email, true); guide(); }
+}
+/* ---------- สถิติจำนวนครั้ง และการเข้าใช้งาน ---------- */
+const dayKey = ms => { const d = thai(ms); return `${d.getUTCFullYear()}-${d.getUTCMonth() + 1}-${d.getUTCDate()}`; };
+let days = null; // จำนวนครั้งของแต่ละวัน
+async function loadStats() {
+  const now = Date.now(), y = thai(now).getUTCFullYear(), mon = now - (thai(now).getUTCDay() + 6) % 7 * 864e5, y0 = thai(mon).getUTCFullYear();
+  days = Object.assign({}, ...await within(Promise.all([...new Set([y0, y])].map(x => api.stats(String(x)))))); showStats();
+}
+function showStats() {
+  const box = $("#stat"); if (!box || !days) return;
+  const now = Date.now(), wd = (thai(now).getUTCDay() + 6) % 7, k = dayKey(now), [y, m] = k.split("-"), sum = f => Object.entries(days).reduce((n, [d, c]) => n + (f(d) ? c : 0), 0);
+  const week = Array.from({ length: wd + 1 }, (_, i) => dayKey(now - i * 864e5));
+  box.innerHTML = `<b>จำนวนการเข้าใช้งาน (ครั้ง)</b><div>${[["วันนี้", days[k] || 0], ["สัปดาห์นี้", sum(d => week.includes(d))], ["เดือนนี้", sum(d => d.startsWith(`${y}-${m}-`))], ["ปีนี้", sum(d => d.startsWith(y + "-"))]].map(([t, n]) => `<span><strong>${n.toLocaleString("th-TH")}</strong>${t}</span>`).join("")}</div>`;
+  box.hidden = false;
+}
+const VISIT = 18e5, MINE = 30; // หายไปเกิน 30 นาทีจึงนับเป็นครั้งใหม่ และเก็บคนละ 30 รายการล่าสุด
+const alive = () => { if (state === "in") keep("on-" + user.email, Date.now()); };
+let sending = null;
+function use(app) { // จดไว้ในเครื่องก่อน แล้วค่อยส่ง เผื่อหน้าถูกเปลี่ยนก่อนส่งเสร็จ
+  const k = "log-" + user.email; keep(k, [...load(k, []), { a: app, t: Date.now() }].slice(-MINE)); sendUse();
+}
+function sendUse() {
+  if (sending || state !== "in") return;
+  const u = user.email, name = me.name, k = "log-" + u, l = load(k, []); if (!l.length) return;
+  const id = x => x.t + "|" + x.a; let ok = false;
+  sending = within(api.myVisits(u)).then(old => { const all = [...old, ...l]; return within(api.saveVisits(u, name, all.filter((x, i) => all.findIndex(z => id(z) === id(x)) === i).slice(-MINE))); })
+    .then(() => { ok = true; const sent = l.map(id); keep(k, load(k, []).filter(x => !sent.includes(id(x)))); }).catch(console.warn).finally(() => { sending = null; if (ok) sendUse(); });
+}
+function visit() { // เรียกเมื่อเข้าแอปหรือกลับมาที่แอป
+  if (state !== "in") return;
+  const fresh = Date.now() - load("on-" + user.email, 0) > VISIT; alive();
+  if (!fresh) { sendUse(); if (!days) loadStats().catch(console.warn); return; }
+  use(""); const k = dayKey(Date.now());
+  within(api.tick(k.split("-")[0], k)).catch(console.warn).then(loadStats).catch(console.warn);
 }
 /* คำแนะนำครั้งแรก 3 หน้า */
 const PIN = "<p><b>iPhone</b><br>เปิดด้วย Safari กดปุ่มแชร์ แล้วเลือก “เพิ่มไปยังหน้าจอโฮม”</p><p><b>Android</b><br>เปิดด้วย Chrome กดจุดสามจุดมุมขวาบน แล้วเลือก “เพิ่มลงในหน้าจอหลัก”</p>";
@@ -155,21 +208,32 @@ async function openApp(live, id) {
 async function news(live) {
   wait("ประกาศ", "", "#/news");
   let l; try { l = await getPosts(true); } catch (e) { if (live()) broken("ประกาศ", "", "#/news", e); return; }
+  l = current(l); let done = [], known = true;
+  if (l.some(p => p.ack)) try { done = await within(api.myAcks(user.email)); } catch (e) { console.warn(e); known = false; }
   if (!live()) return;
-  paint(top("ประกาศ") + `<main>${l.length ? l.map(p => `<article class="box post"><small>${when(p.at)}${fresh(p.at) ? "<em>ใหม่</em>" : ""}</small><h2>${esc(p.title)}</h2>${p.body ? `<p>${esc(p.body)}</p>` : ""}</article>`).join("") : '<p class="mut mid">ยังไม่มีประกาศ</p>'}</main>`, "#/news");
+  const ok = '<em class="s-done">✓ รับทราบแล้ว</em>';
+  paint(top("ประกาศ") + `<main>${l.length ? l.map(p => `<article class="box post"><small>${when(p.at)}${p.pin ? "<em>📌 ปักหมุด</em>" : ""}${fresh(p.at) ? "<em>ใหม่</em>" : ""}</small><h2>${esc(p.title)}</h2>${p.body ? `<p>${links(p.body)}</p>` : ""}${p.ack && known ? `<div class="ack">${done.includes(p.id) ? ok : `<button type="button" class="btn" data-ack="${esc(p.id)}">รับทราบ</button>`}</div>` : ""}${p.ack && me.admin ? `<a class="btn sec" href="#/acks/${esc(p.id)}">ดูว่าใครรับทราบแล้ว</a>` : ""}</article>`).join("") : '<p class="mut mid">ยังไม่มีประกาศ</p>'}</main>`, "#/news");
   sawNews();
+  $app.querySelectorAll("[data-ack]").forEach(b => b.onclick = async () => { const d = b.parentNode; if (await act(b, () => api.ack(b.dataset.ack, user.email))) d.innerHTML = ok; });
 }
 function account() {
   paint(top("บัญชี") + `<main class="fill"><div class="box who">${face(1)}<span><b>${esc(me.name)}</b><small>${esc(user.email)}</small><em>${esc(me.role)}</em>${me.admin ? "<em>แอดมิน</em>" : ""}</span></div>
-${me.admin ? `<div class="box all"><div class="non" style="background:#e3e7ee;color:#36425a">สำหรับผู้ดูแล</div><div class="g4">${[["#/people", "🧑‍🏫", "รายชื่อผู้ใช้", "o"], ["#/posts", "📣", "ประกาศ", "v"], ["#/apps", "🧩", "จัดการระบบ", "g"], ["#/requests", "🔔", "การแจ้งเตือน", "p"]].map(([h, i, n, c]) => `<a class="ap" href="${h}">${icon({ icon: i, color: c })}<b>${n}</b></a>`).join("")}</div></div>` : ""}
-<div class="box menu"><a href="#/request/me"><i aria-hidden="true">${pic("🛠️")}</i>แจ้งปัญหาการใช้งาน</a><a href="#/mine"><i aria-hidden="true">${pic("📨")}</i>เรื่องที่ฉันแจ้ง</a><button type="button" id="how"><i aria-hidden="true">${pic("📖")}</i>แนะนำการใช้งาน</button><button type="button" id="pin"><i aria-hidden="true">${pic("📱")}</i>วิธีเพิ่มไอคอนไว้หน้าจอมือถือ</button></div>
+${me.admin ? `<div class="box all"><div class="non" style="background:#e3e7ee;color:#36425a">สำหรับผู้ดูแล</div><div class="g4">${[["#/people", "🧑‍🏫", "รายชื่อผู้ใช้", "o"], ["#/posts", "📣", "ประกาศ", "v"], ["#/apps", "🧩", "จัดการระบบ", "g"], ["#/requests", "🔔", "การแจ้งเตือน", "p"], ["#/log", "📋", "Log", "b"], ["#/backup", "💼", "สำรองข้อมูล", "o"]].map(([h, i, n, c]) => `<a class="ap" href="${h}">${icon({ icon: i, color: c })}<b>${n}</b></a>`).join("")}</div></div>` : ""}
+<div class="box menu"><a href="#/request/me"><i aria-hidden="true">${pic("🛠️")}</i>แจ้งปัญหาการใช้งาน</a><a href="#/mine"><i aria-hidden="true">${pic("📨")}</i>เรื่องที่ฉันแจ้ง</a><button type="button" id="how"><i aria-hidden="true">${pic("📖")}</i>แนะนำการใช้งาน</button><button type="button" id="pin"><i aria-hidden="true">${pic("📱")}</i>วิธีเพิ่มไอคอนไว้หน้าจอมือถือ</button><button type="button" id="pc"><i aria-hidden="true">${pic("💻")}</i>ใช้งานบนคอม</button></div>
 <div class="box size" role="group" aria-label="ขนาดตัวอักษร"><b>ขนาดตัวอักษร</b><div>${SIZES.map(([z, n]) => `<button type="button" class="btn sec" data-z="${z}" aria-pressed="${load("size", 1) === z}">${n}</button>`).join("")}</div></div>
+<div class="box size" role="group" aria-label="โหมดสี"><b>โหมดสี</b><div>${THEMES.map(([k, n]) => `<button type="button" class="btn sec" data-th="${k}" aria-pressed="${load("theme", "light") === k}">${n}</button>`).join("")}</div></div>
 <button class="btn sec" id="bye">ออกจากระบบ</button>
 <p class="by">version ${VERSION}</p></main>`, "#/me");
   checkBadges();
   $("#pin").onclick = () => tell("<h2>เพิ่มไอคอนไว้หน้าจอมือถือ</h2>" + PIN);
   $("#how").onclick = guide;
   $app.querySelectorAll("[data-z]").forEach(b => b.onclick = () => { keep("size", +b.dataset.z); setSize(); $app.querySelectorAll("[data-z]").forEach(x => x.setAttribute("aria-pressed", x === b)); });
+  $app.querySelectorAll("[data-th]").forEach(b => b.onclick = () => { keep("theme", b.dataset.th); setTheme(); $app.querySelectorAll("[data-th]").forEach(x => x.setAttribute("aria-pressed", x === b)); });
+  $("#pc").onclick = async () => {
+    if (await ask(`<p class="ico">${pic("💻")}</p><h2>ใช้งานบนคอม</h2><p>เปิด Chrome บนคอม แล้วพิมพ์</p><p><b>${LINK.slice(8, -1)}</b></p><p class="mut">เข้าด้วยอีเมล Google เดิม กด Ctrl+D เพื่อบันทึกลิงก์ไว้ในคอม</p>`, [["คัดลอกลิงก์"], ["ปิด", "sec"]]) !== 0) return;
+    let ok = false; try { await navigator.clipboard.writeText(LINK); ok = true; } catch (e) { console.warn(e); }
+    tell(ok ? "<h2>คัดลอกแล้ว</h2><p>วางในไลน์ส่งให้ตัวเอง แล้วเปิดบนคอมได้เลย</p>" : `<p>คัดลอกไม่ได้ ให้พิมพ์ลิงก์นี้บนคอม</p><p><b>${LINK.slice(8, -1)}</b></p>`);
+  };
   $("#bye").onclick = async b => { if (await ask("<h2>ออกจากระบบ?</h2><p>ระบบตรวจข้อสอบในเครื่องนี้จะออกจากระบบด้วย</p>", [["ออกจากระบบ", "del"], ["ยกเลิก", "sec"]]) === 0) { try { await within(api.leave()); history.replaceState(null, "", "#/"); } catch (e) { tell(`<p>${why(e)}</p>`); } } };
 }
 
@@ -177,7 +241,7 @@ const TOPICS = ["ขอเพิ่มระบบใหม่", "ข้อม�
 const STATES = { wait: "รอดำเนินการ", doing: "กำลังดำเนินการ", back: "ส่งคืนคำขอ", done: "ดำเนินการแล้ว" };
 const pill = s => STATES[s] ? `<em class="s-${s}">${STATES[s]}</em>` : "";
 const clock = ms => when(ms) + " " + new Date(ms).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" }) + " น.";
-const talk = r => (r.log || []).map(m => `<div class="msg"><small><b>${esc(m.n)}</b> · ${clock(m.at)}</small>${pill(m.s)}${m.t ? `<p>${esc(m.t)}</p>` : ""}</div>`).join("");
+const talk = r => (r.log || []).map(m => `<div class="msg${m.m ? " me" : ""}"><small><b>${esc(m.n)}</b>${m.m ? " (ผู้แจ้ง)" : ""} · ${clock(m.at)}</small>${pill(m.s)}${m.t ? `<p>${esc(m.t)}</p>` : ""}</div>`).join("");
 const about = r => `<h2>${esc(r.title)}</h2>${r.app ? `<small>ระบบ: ${esc(r.app)}</small>` : ""}${r.body ? `<p>${esc(r.body)}</p>` : ""}`;
 
 async function request(live, back, old) {
@@ -207,12 +271,23 @@ async function mine(live) {
   let l; try { l = await within(api.myRequests(user.email)); } catch (e) { if (live()) broken("เรื่องที่ฉันแจ้ง", "#/me", "", e); return; }
   if (!live()) return;
   l.sort((a, b) => a.seen - b.seen || b.at - a.at);
-  paint(top("เรื่องที่ฉันแจ้ง", "#/me") + `<main>${l.map(r => `<article class="box post">${pill(r.st)}${r.seen ? "" : "<em>มีคำตอบใหม่</em>"}${about(r)}<small>ส่งเมื่อ ${clock(r.at)}</small>${talk(r)}${r.st === "back" ? `<a class="btn" href="#/resend/${esc(r.id)}">แก้ไขแล้วส่งใหม่</a>` : ""}</article>`).join("") || '<p class="mut mid">ยังไม่เคยแจ้งเรื่อง</p>'}<a class="btn sec" href="#/request/me">แจ้งเรื่องใหม่</a></main>`);
+  paint(top("เรื่องที่ฉันแจ้ง", "#/me") + `<main>${l.map(r => `<article class="box post">${pill(r.st)}${r.seen ? "" : "<em>มีคำตอบใหม่</em>"}${about(r)}<small>ส่งเมื่อ ${clock(r.at)}</small>${talk(r)}${r.st === "back" ? `<a class="btn" href="#/resend/${esc(r.id)}">แก้ไขแล้วส่งใหม่</a>` : ""}<a class="btn sec" href="#/answer/${esc(r.id)}">ส่งข้อความถึงแอดมิน</a></article>`).join("") || '<p class="mut mid">ยังไม่เคยแจ้งเรื่อง</p>'}<a class="btn sec" href="#/request/me">แจ้งเรื่องใหม่</a></main>`);
   const unread = l.filter(r => !r.seen).map(r => r.id), u = user;
   if (unread.length) within(api.sawReplies(unread)).then(() => { if (user === u) { replies = 0; showBadges(); } }).catch(console.warn);
 }
 
+async function answer(live, id) {
+  const T = "ส่งข้อความถึงแอดมิน"; wait(T, "#/mine");
+  let r; try { r = await within(api.request(id)); } catch (e) { if (live()) broken(T, "#/mine", "", e); return; }
+  if (!live()) return; if (!r || r.mail !== user.email) return go("#/mine");
+  paint(top(T, "#/mine") + `<main><article class="box post">${pill(r.st)}${about(r)}${talk(r)}</article><label>ข้อความ<textarea id="msg" rows="4" maxlength="1000" placeholder="เห็นเฉพาะคุณกับแอดมิน"></textarea></label><p class="err" id="err" role="alert"></p><button type="button" class="btn" id="save">ส่งข้อความ</button></main>`);
+  $("#save").onclick = async e => { const b = e.currentTarget, t = val("msg"); if (!t) { $("#err").textContent = "พิมพ์ข้อความก่อน"; return; } if (await act(b, () => api.answer(id, { n: r.name, s: "", t, at: Date.now(), m: true }, r.st !== "wait")) && live()) go("#/mine"); };
+}
+
 /* ---------- หน้าผู้ดูแล ---------- */
+/* ข้อความสำหรับ Log: ใครทำอะไร และแก้ช่องไหน */
+const did = act => ({ name: me.name, act });
+const changed = (names, a, b) => { const l = Object.keys(names).filter(k => (a[k] ?? "") !== (b[k] ?? "") && (a[k] || b[k])).map(k => names[k]); return l.length ? " (" + l.join(", ") + ")" : ""; };
 const sel = (id, list, v) => `<select id="${id}">${list.map(([k, t]) => `<option value="${esc(k)}"${String(k) === String(v) ? " selected" : ""}>${esc(t)}</option>`).join("")}</select>`;
 const toggle = (id, a, b, on, off) => `<label class="box tog"><span><b>${a}</b><small>${b}</small></span><input type="checkbox" role="switch" id="${id}"${on ? " checked" : ""}${off ? " disabled" : ""}></label>`;
 const val = id => $("#" + id).value.trim();
@@ -235,20 +310,46 @@ async function personForm(live, id) {
     const btn = e.currentTarget, name = val("name"), mail = val("mail").toLowerCase(), err = $("#err");
     err.textContent = !name ? "กรอกชื่อ-นามสกุล" : !/^[^\s@/]+@[^\s@/]+\.[^\s@/]+$/.test(mail) ? "กรอกอีเมลให้ถูกต้อง" : ""; if (err.textContent) return;
     const v = { name, role: val("role"), admin: $("#admin").checked }; let dup = false;
-    if (await act(btn, async () => { if (mail !== id && await api.person(mail)) { dup = true; return; } await api.savePerson(id, mail, v); })) {
+    if (await act(btn, async () => { if (mail !== id && await api.person(mail)) { dup = true; return; } await api.savePerson(id, mail, v, did(id ? `แก้ไขผู้ใช้ ${name}${changed({ name: "ชื่อ", mail: "อีเมล", role: "ตำแหน่ง", admin: "สิทธิ์แอดมิน" }, { ...p, mail: id }, { ...v, mail })}` : `เพิ่มผู้ใช้ ${name}`)); })) {
       if (dup) { btn.disabled = false; err.textContent = "อีเมลนี้มีอยู่ในรายชื่อแล้ว"; return; }
       if (mine) me = v; if (live()) go("#/people");
     }
   };
-  if ($("#drop")) $("#drop").onclick = async e => { const b = e.currentTarget; if (await ask(`<h2>ลบ ${esc(p.name)}?</h2><p>คนนี้จะเข้า DW Connect ไม่ได้</p>`, [["ลบ", "del"], ["ยกเลิก", "sec"]]) === 0 && await act(b, () => api.dropPerson(id)) && live()) go("#/people"); };
+  if ($("#drop")) $("#drop").onclick = async e => { const b = e.currentTarget; if (await ask(`<h2>ลบ ${esc(p.name)}?</h2><p>คนนี้จะเข้า DW Connect ไม่ได้</p>`, [["ลบ", "del"], ["ยกเลิก", "sec"]]) === 0 && await act(b, () => api.dropPerson(id, did(`ลบผู้ใช้ ${p.name}`))) && live()) go("#/people"); };
 }
 async function posts(live) {
   wait("จัดการประกาศ", "#/me");
   let l; try { l = await getPosts(true); } catch (e) { if (live()) broken("จัดการประกาศ", "#/me", "", e); return; }
   if (!live()) return;
-  paint(top("จัดการประกาศ", "#/me") + `<main><div class="head"><div><h2>ประกาศทั้งหมด</h2><p class="mut">${l.length} เรื่อง</p></div><a class="btn" href="#/post">เขียนประกาศ</a></div>${l.map(p => `<div class="box post"><small>${when(p.at)}</small><h2>${esc(p.title)}</h2><div class="duo"><a class="btn sec" href="#/post/${esc(p.id)}">แก้ไข</a><button class="btn del" data-drop="${esc(p.id)}">ลบ</button></div></div>`).join("") || '<p class="mut mid">ยังไม่มีประกาศ</p>'}</main>`);
+  paint(top("จัดการประกาศ", "#/me") + `<main><div class="head"><div><h2>ประกาศทั้งหมด</h2><p class="mut">${l.length} เรื่อง</p></div><a class="btn" href="#/post">เขียนประกาศ</a></div>${l.map(p => `<div class="box post"><small>${when(p.at)}${p.pin ? "<em>📌 ปักหมุด</em>" : ""}${ended(p) ? '<em class="s-wait">หมดอายุแล้ว</em>' : p.end ? `<em>ถึง ${dateText(p.end)}</em>` : ""}</small><h2>${esc(p.title)}</h2>${p.ack ? `<a class="btn sec" href="#/acks/${esc(p.id)}">ดูว่าใครรับทราบแล้ว</a>` : ""}<div class="duo"><a class="btn sec" href="#/post/${esc(p.id)}">แก้ไข</a><button class="btn del" data-drop="${esc(p.id)}">ลบ</button></div></div>`).join("") || '<p class="mut mid">ยังไม่มีประกาศ</p>'}</main>`);
   sawNews();
-  $app.querySelectorAll("[data-drop]").forEach(b => b.onclick = async () => { const p = l.find(x => x.id === b.dataset.drop); if (await ask(`<h2>ลบประกาศนี้?</h2><p>${esc(p.title)}</p>`, [["ลบ", "del"], ["ยกเลิก", "sec"]]) === 0 && await act(b, () => api.dropPost(p.id))) { cache.posts = null; if (live()) route(); } });
+  $app.querySelectorAll("[data-drop]").forEach(b => b.onclick = async () => { const p = l.find(x => x.id === b.dataset.drop); if (await ask(`<h2>ลบประกาศนี้?</h2><p>${esc(p.title)}</p>`, [["ลบ", "del"], ["ยกเลิก", "sec"]]) === 0 && await act(b, () => api.dropPost(p.id, did(`ลบประกาศ ${p.title}`)))) { cache.posts = null; if (live()) route(); } });
+}
+async function acks(live, id) {
+  const T = "ผู้รับทราบประกาศ", back = "#/news"; wait(T, back);
+  let p, l, a; try { [p, l, a] = await Promise.all([getPosts().then(x => x.find(z => z.id === id)), within(api.people()), within(api.acks(id))]); } catch (e) { if (live()) broken(T, back, "", e); return; }
+  if (!live()) return; if (!p) return go(back);
+  const at = Object.fromEntries(a.map(x => [x.mail, x.at])), yes = l.filter(x => at[x.id]).sort((x, y) => at[x.id] - at[y.id]), no = l.filter(x => !at[x.id]).sort((x, y) => ROLES.indexOf(x.role) - ROLES.indexOf(y.role) || bareName(x.name).localeCompare(bareName(y.name), "th"));
+  const row = (x, ok) => `<div class="per"><span><b>${esc(x.name)}</b><small>${esc(x.role)}${ok ? " · " + stamp(at[x.id]) : ""}</small></span><em class="${ok ? "s-done" : "s-wait"}">${ok ? "✓ รับทราบแล้ว" : "ยังไม่รับทราบ"}</em></div>`;
+  paint(top(T, back) + `<main><div class="box post"><h2>${esc(p.title)}</h2><p>รับทราบแล้ว ${yes.length} จาก ${l.length} คน</p></div><div class="box rows">${yes.map(x => row(x, 1)).join("")}${no.map(x => row(x, 0)).join("")}</div></main>`);
+}
+let logTab = 0;
+async function logs(live) {
+  wait("Log", "#/me"); const use = logTab;
+  let l; try { l = await within(use ? api.visits() : api.logs()); } catch (e) { if (live()) broken("Log", "#/me", "", e); return; }
+  if (!live()) return;
+  if (use) l = l.flatMap(p => (Array.isArray(p.log) ? p.log : []).map(x => ({ name: p.name, act: x.a ? "เปิด " + x.a : "เข้าแอป", at: +x.t || 0 }))).sort((a, b) => b.at - a.at).slice(0, 300);
+  paint(top("Log", "#/me") + `<main><div class="duo two">${["แอดมินแก้ไข", "การเข้าใช้งาน"].map((t, i) => `<button type="button" class="btn${i === use ? "" : " sec"}" data-t="${i}" aria-pressed="${i === use}">${t}</button>`).join("")}</div><p class="mut">${use ? "300 รายการล่าสุด เก็บคนละไม่เกิน 30 รายการ" : "30 รายการล่าสุด"}</p>${l.length ? `<div class="box rows">${l.map(x => `<div class="per log"><span><b>${esc(x.act)}</b><small>${esc(x.name)} · ${stamp(x.at)}</small></span></div>`).join("")}</div>` : '<p class="mut mid">ยังไม่มีรายการ</p>'}</main>`);
+  $app.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { logTab = +b.dataset.t; route(); });
+}
+function backup() {
+  paint(top("สำรองข้อมูล", "#/me") + `<main><div class="box post"><h2>ดาวน์โหลดข้อมูลเก็บไว้</h2><p>ในไฟล์มีรายชื่อผู้ใช้ ระบบและลิงก์ ประกาศ และเรื่องที่ครูแจ้ง\n\nไม่รวมข้อมูลใน A-Doc ตรวจข้อสอบ และระบบอื่น</p></div><p class="mut">แนะนำเดือนละครั้ง ไฟล์มีอีเมลครู ให้เก็บไว้ในที่ส่วนตัว</p><p class="err" id="err" role="alert"></p><button type="button" class="btn" id="save">สำรองข้อมูลตอนนี้</button></main>`);
+  $("#save").onclick = async e => {
+    const b = e.currentTarget; let d; if (!await act(b, async () => d = await api.backup(did("สำรองข้อมูล")))) return; b.disabled = false;
+    const f = new File([JSON.stringify({ app: "DW Connect", version: VERSION, savedAt: new Date().toISOString(), ...d }, null, 1)], `DW-Connect-${today()}.json`, { type: "application/json" });
+    const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(f), download: f.name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4);
+    tell(`<p class="ico">${pic("✅")}</p><h2>สร้างไฟล์แล้ว</h2><p>ผู้ใช้ ${d.users.length} คน ระบบ ${d.apps.length} รายการ ประกาศ ${d.posts.length} เรื่อง เรื่องที่แจ้ง ${d.requests.length} เรื่อง</p><p class="mut">ดูไฟล์ในโฟลเดอร์ดาวน์โหลดของเครื่อง</p>`);
+  };
 }
 let doneTab = false;
 async function requests(live, id) {
@@ -256,10 +357,10 @@ async function requests(live, id) {
   wait("การแจ้งเตือน", "#/me");
   let l; try { l = await within(api.requests()); } catch (e) { if (live()) broken("การแจ้งเตือน", "#/me", "", e); return; }
   if (!live()) return;
-  const order = Object.keys(STATES), part = d => l.filter(r => (r.st === "done") === d);
-  l.sort((a, b) => order.indexOf(a.st) - order.indexOf(b.st) || b.at - a.at);
+  const order = Object.keys(STATES), part = d => l.filter(r => (r.st === "done" && !r.msg) === d);
+  l.sort((a, b) => !!b.msg - !!a.msg || order.indexOf(a.st) - order.indexOf(b.st) || b.at - a.at);
   const show = () => {
-    paint(top("การแจ้งเตือน", "#/me") + `<main><div class="duo two"><button type="button" class="btn${doneTab ? " sec" : ""}" data-t="0" aria-pressed="${!doneTab}">ยังไม่เสร็จ (${part(false).length})</button><button type="button" class="btn${doneTab ? "" : " sec"}" data-t="1" aria-pressed="${doneTab}">ดำเนินการแล้ว (${part(true).length})</button></div>${part(doneTab).map(r => `<a class="box post" href="#/requests/${esc(r.id)}">${pill(r.st)}${r.re && r.st === "wait" ? "<em>แก้ไขแล้วส่งใหม่</em>" : ""}${about(r)}<small>จาก ${esc(r.name)}${r.role ? ` (${esc(r.role)})` : ""} · ${clock(r.at)}</small><small class="more">แตะเพื่อดูและตอบกลับ</small></a>`).join("") || '<p class="mut mid">ไม่มีเรื่องในหมวดนี้</p>'}</main>`);
+    paint(top("การแจ้งเตือน", "#/me") + `<main><div class="duo two"><button type="button" class="btn${doneTab ? " sec" : ""}" data-t="0" aria-pressed="${!doneTab}">ยังไม่เสร็จ (${part(false).length})</button><button type="button" class="btn${doneTab ? "" : " sec"}" data-t="1" aria-pressed="${doneTab}">ดำเนินการแล้ว (${part(true).length})</button></div>${part(doneTab).map(r => `<a class="box post" href="#/requests/${esc(r.id)}">${pill(r.st)}${r.re && r.st === "wait" ? "<em>แก้ไขแล้วส่งใหม่</em>" : ""}${r.msg ? "<em>มีข้อความใหม่</em>" : ""}${about(r)}<small>จาก ${esc(r.name)}${r.role ? ` (${esc(r.role)})` : ""} · ${clock(r.at)}</small><small class="more">แตะเพื่อดูและตอบกลับ</small></a>`).join("") || '<p class="mut mid">ไม่มีเรื่องในหมวดนี้</p>'}</main>`);
     $app.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { doneTab = b.dataset.t === "1"; show(); });
   };
   show();
@@ -268,19 +369,20 @@ async function requestView(live, id) {
   const T = "รายละเอียดเรื่องที่แจ้ง"; wait(T, "#/requests");
   let r; try { r = await within(api.request(id)); } catch (e) { if (live()) broken(T, "#/requests", "", e); return; }
   if (!live()) return; if (!r) return go("#/requests");
+  if (r.msg) within(api.sawMsg(id)).then(checkBadges).catch(console.warn);
   const b = (s, c) => `<button type="button" class="btn ${c}" data-s="${s}"${r.st === s ? " disabled" : ""}>${STATES[s]}</button>`;
   paint(top(T, "#/requests") + `<main><article class="box post">${pill(r.st)}${about(r)}<small>จาก ${esc(r.name)}${r.role ? ` (${esc(r.role)})` : ""}<br>${esc(r.mail)}<br>${clock(r.at)}</small>${talk(r)}</article><label>ข้อความถึงผู้แจ้ง<textarea id="msg" rows="3" maxlength="1000" placeholder="เห็นเฉพาะผู้แจ้งกับแอดมิน"></textarea></label><p class="err" id="err" role="alert"></p><button type="button" class="btn sec" data-s="">ส่งข้อความอย่างเดียว</button><div class="fld">เปลี่ยนสถานะ ข้อความที่พิมพ์ไว้จะส่งไปด้วย</div><div class="duo two">${b("doing", "sec")}${b("done", "")}</div>${b("back", "del")}</main>`);
   $app.querySelectorAll("[data-s]").forEach(x => x.onclick = async () => {
     const s = x.dataset.s, t = val("msg"), err = $("#err");
     err.textContent = !s && !t ? "พิมพ์ข้อความก่อน" : s === "back" && !t ? "พิมพ์ข้อความบอกผู้แจ้งว่าต้องแก้อะไร" : ""; if (err.textContent) { $("#msg").focus(); return; }
-    if (await act(x, () => api.reply(id, s || r.st, { n: me.name, s, t, at: Date.now() }, r.mail === user.email)) && live()) { checkBadges(); route(); }
+    if (await act(x, () => api.reply(id, s || r.st, { n: me.name, s, t, at: Date.now() }, r.mail === user.email, did(`ตอบเรื่อง “${r.title}” ของ ${r.name}${s ? ": " + STATES[s] : ""}`))) && live()) { checkBadges(); route(); }
   });
 }
 async function postForm(live, id) {
-  let p = { title: "", body: "" }; const T = id ? "แก้ไขประกาศ" : "เขียนประกาศ";
+  let p = { title: "", body: "", pin: false, ack: true, end: "" }; const T = id ? "แก้ไขประกาศ" : "เขียนประกาศ";
   if (id) { wait(T, "#/posts"); try { p = (await getPosts()).find(x => x.id === id); } catch (e) { if (live()) broken(T, "#/posts", "", e); return; } if (!live()) return; if (!p) return go("#/posts"); }
-  paint(top(T, "#/posts") + `<main><label>หัวข้อ<input id="title" maxlength="100" autocomplete="off" value="${esc(p.title)}"></label><label>รายละเอียด<textarea id="body" rows="5" maxlength="2000">${esc(p.body)}</textarea></label><p class="mut">ทุกคนในรายชื่อจะเห็นประกาศนี้ เรื่องล่าสุดขึ้นบนหน้าหลัก</p><p class="err" id="err" role="alert"></p><button class="btn" id="save">${id ? "บันทึก" : "ลงประกาศ"}</button></main>`);
-  $("#save").onclick = async e => { const b = e.currentTarget, v = { title: val("title"), body: val("body") }; if (!v.title) { $("#err").textContent = "กรอกหัวข้อ"; return; } if (await act(b, () => api.savePost(id, v))) { cache.posts = null; if (live()) go("#/posts"); } };
+  paint(top(T, "#/posts") + `<main><label>หัวข้อ<input id="title" maxlength="100" autocomplete="off" value="${esc(p.title)}"></label><label>รายละเอียด<textarea id="body" rows="5" maxlength="2000">${esc(p.body)}</textarea></label><p class="mut">วางลิงก์ที่ขึ้นต้นด้วย https:// ได้ ครูกดเปิดได้เลย</p>${toggle("pin", "ปักหมุด", "อยู่บนสุดและขึ้นที่หน้าหลักก่อนเรื่องอื่น", p.pin)}${toggle("ack", "ให้ครูกดรับทราบ", "แอดมินดูได้ว่าใครรับทราบแล้ว", p.ack)}<label>แสดงถึงวันที่ (ไม่บังคับ)<input id="end" type="date" min="${today()}" value="${esc(p.end || "")}"></label><p class="mut">เลยวันนี้แล้วครูจะไม่เห็นประกาศ เว้นว่างไว้คือแสดงตลอด</p><p class="err" id="err" role="alert"></p><button class="btn" id="save">${id ? "บันทึก" : "ลงประกาศ"}</button></main>`);
+  $("#save").onclick = async e => { const b = e.currentTarget, v = { title: val("title"), body: val("body"), pin: $("#pin").checked, ack: $("#ack").checked, end: val("end") }; if (!v.title) { $("#err").textContent = "กรอกหัวข้อ"; return; } if (await act(b, () => api.savePost(id, v, did((id ? "แก้ไข" : "ลง") + "ประกาศ " + v.title + (id ? changed({ title: "หัวข้อ", body: "รายละเอียด", pin: "ปักหมุด", ack: "รับทราบ", end: "วันหมดอายุ" }, p, v) : ""))))) { cache.posts = null; if (live()) go("#/posts"); } };
 }
 async function apps(live) {
   wait("จัดการระบบ", "#/me");
@@ -297,14 +399,14 @@ async function apps(live) {
       const d = +b.dataset.d, a = l.find(x => x.id === b.dataset.id), g = group(a.group), k = g.indexOf(a), other = g[k + d]; if (!other) return;
       g[k] = other; g[k + d] = a;
       const all = GROUPS.flatMap((_, i) => i === a.group ? g : group(i)), change = all.map((x, i) => [x.id, i + 1]).filter(([id, n]) => l.find(x => x.id === id).order !== n);
-      busy = true; const ok = await act(b, () => api.orderApps(change)); busy = false;
+      busy = true; const ok = await act(b, () => api.orderApps(change, did(`เรียงลำดับระบบ ${a.name}`))); busy = false;
       if (!ok) return;
       l = all.map((x, i) => ({ ...x, order: i + 1 })); cache.apps = l;
       if (!live()) return;
       show(); const mv = [...list.querySelectorAll(".mv")].filter(x => x.dataset.id === a.id); (mv.find(x => +x.dataset.d === d && !x.disabled) || mv.find(x => !x.disabled)).focus({ preventScroll: true });
     };
   }
-  if ($("#seed")) $("#seed").onclick = async e => { if (await act(e.currentTarget, () => api.saveApps(START))) { cache.apps = null; if (live()) route(); } };
+  if ($("#seed")) $("#seed").onclick = async e => { if (await act(e.currentTarget, () => api.saveApps(START, did("เพิ่ม 5 ระบบเริ่มต้น")))) { cache.apps = null; if (live()) route(); } };
 }
 async function appForm(live, id) {
   let a = { name: "", link: "", group: 0, icon: "🏫", color: "b", pc: false, show: true, order: 0 }; const T = id ? "แก้ไขระบบ" : "เพิ่มระบบ";
@@ -316,8 +418,8 @@ async function appForm(live, id) {
   const read = () => ({ name: val("name"), link: val("link"), group: +val("group"), icon: $("[name=icon]:checked").value, color: $("[name=color]:checked").value, pc: $("#pc").checked, show: $("#show").checked, order: a.order || 0 });
   const demo = () => { const v = read(), u = safe(v.link); $("#demo").innerHTML = `<div class="ap">${icon(v, u && !inside(u))}<b>${esc(v.name || "ชื่อระบบ")}</b>${v.pc ? "<em>เหมาะกับคอม</em>" : ""}</div>`; };
   $("main").oninput = demo; demo();
-  $("#save").onclick = async e => { const b = e.currentTarget, v = read(), err = $("#err"); err.textContent = !v.name ? "กรอกชื่อใต้ไอคอน" : v.link && !safe(v.link) ? "ลิงก์ต้องขึ้นต้นด้วย https:// และไม่มีเว้นวรรค" : ""; if (err.textContent) return; if (await act(b, () => api.saveApp(id, v))) { cache.apps = null; if (live()) go("#/apps"); } };
-  if ($("#drop")) $("#drop").onclick = async e => { const b = e.currentTarget; if (await ask(`<h2>ลบ ${esc(a.name)}?</h2><p>ลบเฉพาะไอคอน ข้อมูลในระบบเดิมยังอยู่</p>`, [["ลบ", "del"], ["ยกเลิก", "sec"]]) === 0 && await act(b, () => api.dropApp(id))) { cache.apps = null; if (live()) go("#/apps"); } };
+  $("#save").onclick = async e => { const b = e.currentTarget, v = read(), err = $("#err"); err.textContent = !v.name ? "กรอกชื่อใต้ไอคอน" : v.link && !safe(v.link) ? "ลิงก์ต้องขึ้นต้นด้วย https:// และไม่มีเว้นวรรค" : ""; if (err.textContent) return; if (await act(b, () => api.saveApp(id, v, did((id ? "แก้ไข" : "เพิ่ม") + "ระบบ " + v.name + (id ? changed({ name: "ชื่อ", link: "ลิงก์", group: "กลุ่มงาน", icon: "ไอคอน", color: "สี", pc: "ป้ายเหมาะกับคอม", show: "การแสดง" }, a, v) : ""))))) { cache.apps = null; if (live()) go("#/apps"); } };
+  if ($("#drop")) $("#drop").onclick = async e => { const b = e.currentTarget; if (await ask(`<h2>ลบ ${esc(a.name)}?</h2><p>ลบเฉพาะไอคอน ข้อมูลในระบบเดิมยังอยู่</p>`, [["ลบ", "del"], ["ยกเลิก", "sec"]]) === 0 && await act(b, () => api.dropApp(id, did(`ลบระบบ ${a.name}`)))) { cache.apps = null; if (live()) go("#/apps"); } };
 }
 
 /* ---------- เข้าสู่ระบบ ---------- */
@@ -338,24 +440,25 @@ function gate() {
   };
 }
 async function enter(u) {
-  user = u; me = null; waiting = replies = 0; cache = { apps: null, posts: null };
+  user = u; me = null; waiting = replies = 0; days = null; cache = { apps: null, posts: null };
   if (!u) { state = "out"; return route(); }
   state = "load"; route();
-  try { const p = await within(api.person(u.email)); if (user !== u) return; me = p; state = p ? "in" : "none"; if (p) checkBadges(); }
+  try { const p = await within(api.person(u.email)); if (user !== u) return; me = p; state = p ? "in" : "none"; if (p) { checkBadges(); visit(); } }
   catch (e) { if (user !== u) return; console.warn(e); state = "fail"; problem = "อ่านข้อมูลบัญชีไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่"; }
   route();
 }
 let listening = false;
 async function start() {
   state = "load"; route();
-  try { api = window.CONNECT_API || await within(import("./firebase.js?v=4")); if (!listening) { listening = true; api.onUser(enter); } }
+  try { api = window.CONNECT_API || await within(import("./firebase.js?v=5")); if (!listening) { listening = true; api.onUser(enter); } }
   catch (e) { console.warn(e); state = "fail"; problem = "เชื่อมต่อระบบไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่"; route(); }
 }
 
-const ADMIN = { people, person: personForm, posts, post: postForm, apps, app: appForm, requests };
+const ADMIN = { people, person: personForm, posts, post: postForm, apps, app: appForm, requests, acks, log: logs, backup };
 function route() {
   const n = ++turn, live = () => n === turn; document.querySelectorAll("dialog").forEach(d => d.close());
   if (state !== "in") return gate();
+  alive();
   const [, page = "", id = ""] = location.hash.split("/"); let key = ""; try { key = decodeURIComponent(id); } catch { }
   if (ADMIN[page]) return me.admin ? ADMIN[page](live, key) : go("#/");
   if (page === "news") return news(live);
@@ -365,6 +468,7 @@ function route() {
   if (page === "request") return request(live, key === "me" ? "#/me" : "#/");
   if (page === "resend") return resend(live, key);
   if (page === "mine") return mine(live);
+  if (page === "answer") return answer(live, key);
   return home(live);
 }
 addEventListener("hashchange", route);
@@ -372,17 +476,19 @@ addEventListener("touchstart", () => { }, { passive: true }); // ให้ iPhon
 addEventListener("scroll", () => document.documentElement.classList.toggle("down", scrollY > 40), { passive: true }); // เลื่อนลงแล้วให้แถบบนสุดทึบ
 let away = 0; // กลับมาเปิดหลังพักไว้เกิน 5 นาที ให้โหลดประกาศและลิงก์ใหม่
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden) { away = Date.now(); return; }
+  if (document.hidden) { away = Date.now(); alive(); return; }
+  visit();
   if (state === "in" && away && Date.now() - away > 3e5 && /^#?\/?$|^#\/news/.test(location.hash) && !document.querySelector("dialog")) { cache = { apps: null, posts: null }; checkBadges(); route(); }
 });
 $app.addEventListener("click", async e => {
+  const t = e.target.closest("[data-use]"); if (t) return use(t.dataset.use);
   const x = e.target.closest("[data-nolink]"); if (x) return noLink(x.dataset.nolink);
   if (!e.target.closest("[data-check]")) return;
   const a = (cache.apps || []).find(z => z.id === CHECK && z.show), u = a && safe(a.link);
-  if (u) return void open(u, "_blank", "noopener,noreferrer");
+  if (u) { use(a.name); return void open(u, "_blank", "noopener,noreferrer"); }
   if (cache.apps) return noLink("เช็คชื่อ");
   try { await getApps(); } catch (err) { return tell(`<p>${why(err)}</p>`); }
   const b = cache.apps.find(z => z.id === CHECK && z.show), v = b && safe(b.link);
-  if (v) location.href = v; else noLink("เช็คชื่อ"); // เปิดแท็บใหม่หลังรอโหลดจะถูกเบราว์เซอร์กั้น
+  if (v) { use(b.name); location.href = v; } else noLink("เช็คชื่อ"); // เปิดแท็บใหม่หลังรอโหลดจะถูกเบราว์เซอร์กั้น
 });
 start();
