@@ -27,7 +27,13 @@ const byOrder = l => [...l].sort((a, b) => (a.order || 0) - (b.order || 0) || a.
 /* ---------- ชิ้นส่วนหน้าจอ ---------- */
 const bar = on => `<nav class="tabs" aria-label="เมนูหลัก">${[["#/", "🏠", "หน้าหลัก"], ["check", "✅", "เช็คชื่อ"], ["#/news", "📣", "ประกาศ"], ["#/me", "👤", "บัญชี"]].map(([h, i, t]) => h === "check" ? `<button type="button" data-check><i aria-hidden="true">${i}</i>${t}</button>` : `<a href="${h}"${h === on ? ' class="on" aria-current="page"' : ""}><i aria-hidden="true">${i}</i>${t}</a>`).join("")}</nav>`;
 const top = (t, back) => `<header class="top"><img src="logo.png" alt=""><h1>${t}<small>โรงเรียนดงสว่างวิทยา</small></h1>${back ? `<a class="back" href="${back}">กลับ</a>` : ""}</header>`;
-const paint = (html, tab) => { $app.innerHTML = html + (tab ? bar(tab) : ""); scrollTo(0, 0); };
+const paint = (html, tab) => { $app.innerHTML = html + (tab ? bar(tab) : ""); showAsks(); scrollTo(0, 0); };
+let asks = 0; // จำนวนคำขอเพิ่มระบบ แสดงให้แอดมินที่แท็บบัญชีและเมนูคำขอ
+function showAsks() {
+  $app.querySelectorAll(".n").forEach(x => x.remove());
+  if (asks && me && me.admin) $app.querySelectorAll('.tabs [href="#/me"] i, [href="#/requests"] .ic').forEach(x => x.insertAdjacentHTML("beforeend", `<u class="n">${asks > 99 ? "99+" : asks}</u>`));
+}
+function checkAsks() { const u = user; if (me && me.admin) within(api.requests()).then(l => { if (user === u) { asks = l.length; showAsks(); } }).catch(console.warn); }
 const wait = (t, back, tab) => paint(top(t, back) + '<main><p class="mut mid" role="status">กำลังโหลด…</p></main>', tab);
 const broken = (t, back, tab, e) => { console.warn(e); paint(top(t, back) + `<main><p class="err mid">${why(e)}</p><button class="btn" id="again">ลองใหม่</button></main>`, tab); $("#again").onclick = route; };
 const face = big => `<span class="ava${big ? " big" : ""}">${user.photo && safe(user.photo) ? `<img src="${esc(user.photo)}" alt="" referrerpolicy="no-referrer">` : esc(bareName(me.name)[0] || "?")}</span>`;
@@ -79,13 +85,23 @@ async function news(live) {
 }
 function account() {
   paint(top("บัญชี") + `<main class="fill"><div class="box who">${face(1)}<span><b>${esc(me.name)}</b><small>${esc(user.email)}</small><em>${esc(me.role)}</em>${me.admin ? "<em>แอดมิน</em>" : ""}</span></div>
-${me.admin ? `<div class="box all"><div class="non" style="background:#e3e7ee;color:#36425a">สำหรับผู้ดูแล</div><div class="g4">${[["#/people", "👥", "รายชื่อผู้ใช้", "o"], ["#/posts", "📣", "ประกาศ", "v"], ["#/apps", "🧩", "จัดการระบบ", "g"]].map(([h, i, n, c]) => `<a class="ap" href="${h}">${icon({ icon: i, color: c })}<b>${n}</b></a>`).join("")}</div></div>` : ""}
+${me.admin ? `<div class="box all"><div class="non" style="background:#e3e7ee;color:#36425a">สำหรับผู้ดูแล</div><div class="g4">${[["#/people", "👥", "รายชื่อผู้ใช้", "o"], ["#/posts", "📣", "ประกาศ", "v"], ["#/apps", "🧩", "จัดการระบบ", "g"], ["#/requests", "💡", "คำขอเพิ่มระบบ", "p"]].map(([h, i, n, c]) => `<a class="ap" href="${h}">${icon({ icon: i, color: c })}<b>${n}</b></a>`).join("")}</div></div>` : ""}
 <div class="box menu"><button type="button" id="help"><i aria-hidden="true">🛠️</i>แจ้งปัญหาการใช้งาน</button><button type="button" id="pin"><i aria-hidden="true">📱</i>วิธีเพิ่มไอคอนไว้หน้าจอมือถือ</button></div>
 <button class="btn sec" id="bye">ออกจากระบบ</button>
 <p class="by">version ${VERSION}</p></main>`, "#/me");
+  checkAsks();
   $("#help").onclick = () => tell('<p class="ico">💬</p><h2>แจ้งปัญหาการใช้งาน<br>ที่ไลน์ครูอนันต์ธวัฒน์</h2>');
   $("#pin").onclick = () => tell("<h2>เพิ่มไอคอนไว้หน้าจอมือถือ</h2><p><b>iPhone</b><br>เปิดด้วย Safari กดปุ่มแชร์ แล้วเลือก “เพิ่มไปยังหน้าจอโฮม”</p><p><b>Android</b><br>เปิดด้วย Chrome กดจุดสามจุดมุมขวาบน แล้วเลือก “เพิ่มลงในหน้าจอหลัก”</p>");
   $("#bye").onclick = async b => { if (await ask("<h2>ออกจากระบบ?</h2><p>ระบบตรวจข้อสอบในเครื่องนี้จะออกจากระบบด้วย</p>", [["ออกจากระบบ", "del"], ["ยกเลิก", "sec"]]) === 0) { try { await within(api.leave()); history.replaceState(null, "", "#/"); } catch (e) { tell(`<p>${why(e)}</p>`); } } };
+}
+
+function request(live) {
+  paint(top("แจ้งเพิ่มระบบ", "#/") + `<main><p class="mut">อยากให้ DW Connect มีระบบอะไรเพิ่ม เขียนบอกผู้ดูแลได้ที่นี่</p><label>ชื่อระบบที่อยากได้<input id="title" maxlength="100" autocomplete="off" placeholder="เช่น จองห้องประชุม"></label><label>รายละเอียด<textarea id="body" rows="5" maxlength="1000" placeholder="ใช้ทำอะไร ใครใช้บ้าง ถ้ามีลิงก์อยู่แล้วใส่มาได้เลย"></textarea></label><p class="err" id="err" role="alert"></p><button class="btn" id="save">ส่งคำขอ</button></main>`);
+  $("#save").onclick = async e => {
+    const b = e.currentTarget, v = { title: val("title"), body: val("body"), name: me.name, mail: user.email };
+    if (!v.title) { $("#err").textContent = "กรอกชื่อระบบที่อยากได้"; return; }
+    if (await act(b, () => api.sendRequest(v)) && live()) { await tell('<p class="ico">✅</p><h2>ส่งคำขอแล้ว</h2><p>ผู้ดูแลจะเห็นคำขอนี้ในระบบ</p>'); if (live()) go("#/"); }
+  };
 }
 
 /* ---------- หน้าผู้ดูแล ---------- */
@@ -124,6 +140,14 @@ async function posts(live) {
   if (!live()) return;
   paint(top("จัดการประกาศ", "#/me") + `<main><div class="head"><div><h2>ประกาศทั้งหมด</h2><p class="mut">${l.length} เรื่อง</p></div><a class="btn" href="#/post">เขียนประกาศ</a></div>${l.map(p => `<div class="box post"><small>${when(p.at)}</small><h2>${esc(p.title)}</h2><div class="duo"><a class="btn sec" href="#/post/${esc(p.id)}">แก้ไข</a><button class="btn del" data-drop="${esc(p.id)}">ลบ</button></div></div>`).join("") || '<p class="mut mid">ยังไม่มีประกาศ</p>'}</main>`);
   $app.querySelectorAll("[data-drop]").forEach(b => b.onclick = async () => { const p = l.find(x => x.id === b.dataset.drop); if (await ask(`<h2>ลบประกาศนี้?</h2><p>${esc(p.title)}</p>`, [["ลบ", "del"], ["ยกเลิก", "sec"]]) === 0 && await act(b, () => api.dropPost(p.id))) { cache.posts = null; if (live()) route(); } });
+}
+async function requests(live) {
+  wait("คำขอเพิ่มระบบ", "#/me");
+  let l; try { l = await within(api.requests()); } catch (e) { if (live()) broken("คำขอเพิ่มระบบ", "#/me", "", e); return; }
+  if (!live()) return;
+  asks = l.length;
+  paint(top("คำขอเพิ่มระบบ", "#/me") + `<main><p class="mut">${l.length ? l.length + " คำขอ ลบเมื่อจัดการเสร็จแล้ว" : ""}</p>${l.map(r => `<article class="box post"><small>${when(r.at)}</small><h2>${esc(r.title)}</h2>${r.body ? `<p>${esc(r.body)}</p>` : ""}<small>จาก ${esc(r.name)}<br>${esc(r.mail)}</small><button class="btn del" data-drop="${esc(r.id)}">ลบคำขอ</button></article>`).join("") || '<p class="mut mid">ยังไม่มีคำขอ</p>'}</main>`);
+  $app.querySelectorAll("[data-drop]").forEach(b => b.onclick = async () => { const r = l.find(x => x.id === b.dataset.drop); if (await ask(`<h2>ลบคำขอนี้?</h2><p>${esc(r.title)}</p>`, [["ลบ", "del"], ["ยกเลิก", "sec"]]) === 0 && await act(b, () => api.dropRequest(r.id)) && live()) route(); });
 }
 async function postForm(live, id) {
   let p = { title: "", body: "" }; const T = id ? "แก้ไขประกาศ" : "เขียนประกาศ";
@@ -187,21 +211,21 @@ function gate() {
   };
 }
 async function enter(u) {
-  user = u; me = null; cache = { apps: null, posts: null };
+  user = u; me = null; asks = 0; cache = { apps: null, posts: null };
   if (!u) { state = "out"; return route(); }
   state = "load"; route();
-  try { const p = await within(api.person(u.email)); if (user !== u) return; me = p; state = p ? "in" : "none"; }
+  try { const p = await within(api.person(u.email)); if (user !== u) return; me = p; state = p ? "in" : "none"; checkAsks(); }
   catch (e) { if (user !== u) return; console.warn(e); state = "fail"; problem = "อ่านข้อมูลบัญชีไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่"; }
   route();
 }
 let listening = false;
 async function start() {
   state = "load"; route();
-  try { api = window.CONNECT_API || await within(import("./firebase.js?v=2")); if (!listening) { listening = true; api.onUser(enter); } }
+  try { api = window.CONNECT_API || await within(import("./firebase.js?v=3")); if (!listening) { listening = true; api.onUser(enter); } }
   catch (e) { console.warn(e); state = "fail"; problem = "เชื่อมต่อระบบไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่"; route(); }
 }
 
-const ADMIN = { people, person: personForm, posts, post: postForm, apps, app: appForm };
+const ADMIN = { people, person: personForm, posts, post: postForm, apps, app: appForm, requests };
 function route() {
   const n = ++turn, live = () => n === turn; document.querySelectorAll("dialog").forEach(d => d.close());
   if (state !== "in") return gate();
@@ -209,6 +233,7 @@ function route() {
   if (ADMIN[page]) return me.admin ? ADMIN[page](live, key) : go("#/");
   if (page === "news") return news(live);
   if (page === "me") return account();
+  if (page === "request") return request(live);
   return home(live);
 }
 addEventListener("hashchange", route);
@@ -216,7 +241,7 @@ addEventListener("scroll", () => document.documentElement.classList.toggle("down
 let away = 0; // กลับมาเปิดหลังพักไว้เกิน 5 นาที ให้โหลดประกาศและลิงก์ใหม่
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) { away = Date.now(); return; }
-  if (state === "in" && away && Date.now() - away > 3e5 && /^#?\/?$|^#\/news/.test(location.hash) && !document.querySelector("dialog")) { cache = { apps: null, posts: null }; route(); }
+  if (state === "in" && away && Date.now() - away > 3e5 && /^#?\/?$|^#\/news/.test(location.hash) && !document.querySelector("dialog")) { cache = { apps: null, posts: null }; checkAsks(); route(); }
 });
 $app.addEventListener("click", async e => {
   const x = e.target.closest("[data-nolink]"); if (x) return noLink(x.dataset.nolink);

@@ -11,7 +11,7 @@ const app = initializeApp({
 });
 const auth = getAuth(app), db = getFirestore(app);
 auth.languageCode = "th";
-const USERS = "connect_users", POSTS = "connect_posts", APPS = "connect_apps";
+const USERS = "connect_users", POSTS = "connect_posts", APPS = "connect_apps", ASKS = "connect_requests";
 const rows = s => s.docs.map(d => { const v = d.data(); return { ...v, id: d.id, at: v.at ? v.at.toMillis() : 0 }; });
 
 export const onUser = fn => onAuthStateChanged(auth, u => fn(u && { email: (u.email || "").toLowerCase(), photo: u.photoURL || "" }));
@@ -32,6 +32,11 @@ export const posts = async n => rows(await getDocs(query(collection(db, POSTS), 
 // แก้ประกาศเดิมใช้เวลาเดิม ลงใหม่ใช้เวลาปัจจุบัน
 export const savePost = (id, v) => id ? setDoc(doc(db, POSTS, id), v, { merge: true }) : setDoc(doc(collection(db, POSTS)), { ...v, at: serverTimestamp() });
 export const dropPost = id => deleteDoc(doc(db, POSTS, id));
+
+// คำขอเพิ่มระบบ ทุกคนส่งได้ แอดมินเท่านั้นที่อ่านและลบได้
+export const requests = async () => rows(await getDocs(query(collection(db, ASKS), orderBy("at", "desc"), limit(100))));
+export const sendRequest = v => setDoc(doc(collection(db, ASKS)), { ...v, at: serverTimestamp() });
+export const dropRequest = id => deleteDoc(doc(db, ASKS, id));
 
 export const apps = async () => rows(await getDocs(collection(db, APPS)));
 export const saveApp = (id, v) => setDoc(id ? doc(db, APPS, id) : doc(collection(db, APPS)), v);
