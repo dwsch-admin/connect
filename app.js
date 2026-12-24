@@ -9,6 +9,7 @@ const ICONS = Object.keys(ART).filter(k => !["🪪", "🧑‍🏫", "👋"].incl
 const ARTDIR = new URL("icons/", import.meta.url).href;
 const pic = (e, c) => Object.prototype.hasOwnProperty.call(ART, e) ? `<img src="${ARTDIR}${ART[e]}.png" alt="${c ? "" : e}"${c ? ` class="${c}"` : ""}>` : String(e ?? "").replace(/[&<>"]/g, "");
 const CHECK = "attend"; // รหัสของระบบที่แท็บเช็คชื่อเปิด
+const EMBED = ["adoc"]; // รหัสของระบบที่เปิดซ้อนในแอป เลี่ยงปัญหา Google หลายบัญชีบนมือถือ
 const START = [
   ["scan", { name: "ตรวจข้อสอบ", link: "https://dwsch-admin.github.io/scan/", group: 0, icon: "📝", color: "p", pc: false, show: true, order: 1 }],
   ["adoc", { name: "A-Doc", link: "", group: 0, icon: "📂", color: "b", pc: true, show: true, order: 2 }],
@@ -74,8 +75,8 @@ const when = ms => { const day = t => new Date(t).setHours(0, 0, 0, 0), n = Math
 const fresh = ms => Date.now() - ms < 3 * 864e5;
 const icon = (a, badge) => `<i class="ic t-${COLORS.some(c => c[0] === a.color) ? a.color : "b"}" aria-hidden="true">${pic(a.icon)}${badge ? "<u>↗</u>" : ""}</i>`;
 function tile(a) {
-  const u = safe(a.link), out = u && !inside(u), body = `${icon(a, out)}<b>${esc(a.name)}</b>${a.pc ? "<em>เหมาะกับคอม</em>" : ""}`;
-  return u ? `<a class="ap" href="${esc(u)}"${out ? ' target="_blank" rel="noopener noreferrer"' : ""}>${body}</a>` : `<button type="button" class="ap" data-nolink="${esc(a.name)}">${body}</button>`;
+  const u = safe(a.link), here = u && EMBED.includes(a.id), out = u && !here && !inside(u), body = `${icon(a, out)}<b>${esc(a.name)}</b>${a.pc ? "<em>เหมาะกับคอม</em>" : ""}`;
+  return u ? `<a class="ap" href="${here ? "#/open/" + esc(a.id) : esc(u)}"${out ? ' target="_blank" rel="noopener noreferrer"' : ""}>${body}</a>` : `<button type="button" class="ap" data-nolink="${esc(a.name)}">${body}</button>`;
 }
 
 function ask(html, buttons) { // คืนลำดับปุ่มที่กด หรือ -1 เมื่อปิด
@@ -141,6 +142,14 @@ async function favPage(live) {
     if (full) { x.checked = false; $("#err").scrollIntoView({ block: "center" }); return; }
     f = f.filter(id => id !== x.value); if (x.checked) f.push(x.value); keep(k, f);
   });
+}
+async function openApp(live, id) {
+  if (!EMBED.includes(id)) return go("#/");
+  if (!cache.apps) wait("กำลังเปิด", "#/");
+  let l; try { l = await getApps(); } catch (e) { if (live()) broken("เปิดระบบ", "#/", "", e); return; }
+  if (!live()) return;
+  const a = l.find(x => x.id === id && x.show), u = a && safe(a.link); if (!u) return go("#/");
+  paint(`<header class="top"><img src="logo.png" alt=""><h1>${esc(a.name)}</h1><a class="back" href="${esc(u)}" target="_blank" rel="noopener noreferrer">เบราว์เซอร์ ↗</a><a class="back" href="#/">กลับ</a></header><main class="frame"><p class="mut mid">กำลังเปิด…<br>ถ้าไม่ขึ้น ให้กด “เบราว์เซอร์ ↗” ด้านบน</p><iframe src="${esc(u)}" title="${esc(a.name)}" allow="camera; clipboard-write; fullscreen" allowfullscreen></iframe></main>`);
 }
 async function news(live) {
   wait("ประกาศ", "", "#/news");
@@ -350,6 +359,7 @@ function route() {
   if (ADMIN[page]) return me.admin ? ADMIN[page](live, key) : go("#/");
   if (page === "news") return news(live);
   if (page === "fav") return favPage(live);
+  if (page === "open") return openApp(live, key);
   if (page === "me") return account();
   if (page === "request") return request(live, key === "me" ? "#/me" : "#/");
   if (page === "resend") return resend(live, key);
