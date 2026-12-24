@@ -27,16 +27,31 @@ const byOrder = l => [...l].sort((a, b) => (a.order || 0) - (b.order || 0) || a.
 /* ---------- ชิ้นส่วนหน้าจอ ---------- */
 const bar = on => `<nav class="tabs" aria-label="เมนูหลัก">${[["#/", "🏠", "หน้าหลัก"], ["check", "✅", "เช็คชื่อ"], ["#/news", "📣", "ประกาศ"], ["#/me", "👤", "บัญชี"]].map(([h, i, t]) => h === "check" ? `<button type="button" data-check><i aria-hidden="true">${i}</i>${t}</button>` : `<a href="${h}"${h === on ? ' class="on" aria-current="page"' : ""}><i aria-hidden="true">${i}</i>${t}</a>`).join("")}</nav>`;
 const top = (t, back) => `<header class="top"><img src="logo.png" alt=""><h1>${t}<small>โรงเรียนดงสว่างวิทยา</small></h1>${back ? `<a class="back" href="${back}">กลับ</a>` : ""}</header>`;
-const paint = (html, tab) => { $app.innerHTML = html + (tab ? bar(tab) : ""); showBadges(); scrollTo(0, 0); };
+let lastHash = null; // เปลี่ยนหน้าเท่านั้นจึงค่อย ๆ ปรากฏ
+const paint = (html, tab) => { $app.innerHTML = html + (tab ? bar(tab) : ""); if (state === "in" && lastHash !== location.hash) { lastHash = location.hash; $("main")?.classList.add("in"); } showBadges(); scrollTo(0, 0); };
+/* ค่าที่ครูแต่ละคนตั้งไว้ในเครื่องนี้ */
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem("dwc-" + k)) ?? d; } catch { return d; } };
+const keep = (k, v) => { try { localStorage.setItem("dwc-" + k, JSON.stringify(v)); } catch { } };
+const SIZES = [[1, "ปกติ"], [1.15, "ใหญ่"], [1.3, "ใหญ่มาก"]];
+const setSize = () => { const z = load("size", 1); document.documentElement.style.setProperty("--z", SIZES.some(s => s[0] === z) ? z : 1); };
+setSize();
 /* ตัวเลขสีแดง: ประกาศที่ยังไม่อ่าน เรื่องที่รอแอดมิน และเรื่องของฉันที่มีคำตอบใหม่ */
 let waiting = 0, replies = 0;
 const seenKey = () => "dwc-news-" + user.email;
 const lastSeen = () => { try { return +localStorage.getItem(seenKey()) || Date.now() - 3 * 864e5; } catch { return Date.now(); } };
 function sawNews() { try { localStorage.setItem(seenKey(), Math.max(lastSeen(), ...(cache.posts || []).map(p => p.at))); } catch { } showBadges(); }
+let shownN = {};
 function showBadges() {
-  $app.querySelectorAll(".n").forEach(x => x.remove());
-  if (state !== "in") return;
-  const put = (s, n) => n && $app.querySelectorAll(s).forEach(x => x.insertAdjacentHTML("beforeend", `<u class="n">${n > 99 ? "99+" : n}</u>`)), last = lastSeen();
+  if (state !== "in") { shownN = {}; return; }
+  const last = lastSeen(), put = (s, n) => {
+    const l = $app.querySelectorAll(s); if (!l.length) return;
+    l.forEach(x => {
+      let b = $(".n", x); if (!n) return b && b.remove();
+      if (!b) { x.insertAdjacentHTML("beforeend", '<u class="n"></u>'); b = $(".n", x); }
+      b.textContent = n > 99 ? "99+" : n; if (n > (shownN[s] || 0)) b.classList.add("pop");
+    });
+    shownN[s] = n;
+  };
   put('.tabs [href="#/news"] i', (cache.posts || []).filter(p => p.at > last).length);
   put('.tabs [href="#/me"] i', waiting + replies); put('.g4 [href="#/requests"] .ic', waiting); put('.menu [href="#/mine"]', replies);
 }
@@ -46,7 +61,7 @@ function checkBadges() {
   if (me.admin) within(api.countWait()).then(set(n => waiting = n)).catch(console.warn);
   getPosts().then(showBadges).catch(console.warn);
 }
-const wait = (t, back, tab) => paint(top(t, back) + '<main><p class="mut mid" role="status">กำลังโหลด…</p></main>', tab);
+const wait = (t, back, tab) => paint(top(t, back) + '<main class="sk" role="status" aria-label="กำลังโหลด"><i></i><i></i><i></i></main>', tab);
 const broken = (t, back, tab, e) => { console.warn(e); paint(top(t, back) + `<main><p class="err mid">${why(e)}</p><button class="btn" id="again">ลองใหม่</button></main>`, tab); $("#again").onclick = route; };
 const face = big => `<span class="ava${big ? " big" : ""}">${user.photo && safe(user.photo) ? `<img src="${esc(user.photo)}" alt="" referrerpolicy="no-referrer">` : esc(bareName(me.name)[0] || "?")}</span>`;
 const bareName = n => (n || "").trim().replace(/^(นางสาว|นาง|นาย|น\.ส\.|ว่าที่\s?ร\.?ต\.?(หญิง)?|ดร\.)\s*/, "");
@@ -85,10 +100,43 @@ async function home(live) {
   let apps, posts;
   try { [apps, posts] = await Promise.all([getApps(), getPosts()]); } catch (e) { if (live()) broken("DW Connect", "", "#/", e); return; }
   if (!live()) return;
+  const favs = load("fav-" + user.email, []).map(id => apps.find(a => a.id === id && a.show)).filter(Boolean);
   const p = posts[0], teach = /^ครู/.test(me.role), shown = apps.filter(a => a.show);
   paint(`<header class="hero"><div><img src="logo.png" alt=""><h1>DW Connect<small>โรงเรียนดงสว่างวิทยา</small></h1></div><div class="hi">${face()}<b>${hello()} ${teach ? "ครู" : "คุณ"}${esc(bareName(me.name).split(/\s+/)[0])} 👋<span>${esc(me.role)}</span></b></div></header>
 <main class="home">${p ? `<a class="box news" href="#/news"><i aria-hidden="true">📣</i><span><b>${esc(p.title)}</b><span>${esc(p.body)}</span></span></a>` : `<div class="box news"><i aria-hidden="true">📣</i><span><b>ยินดีต้อนรับสู่ DW Connect</b><span>เข้าระบบงานของโรงเรียนได้จากที่นี่ที่เดียว</span></span></div>`}
-<div class="box all">${GROUPS.map(([n, bg, ink], i) => { const l = shown.filter(a => a.group === i); return l.length ? `<details open><summary style="background:${bg};color:${ink}">${n}<span>${l.length}</span><s></s></summary><div class="g4">${l.map(tile).join("")}</div></details>` : `<div class="non" style="background:${bg};color:${ink}">${n}<span>เร็ว ๆ นี้</span></div>`; }).join("")}</div></main>`, "#/");
+<input id="find" type="search" placeholder="🔍 ค้นหาระบบ" aria-label="ค้นหาระบบ" autocomplete="off" enterkeyhint="search">
+<div class="box all" id="found" aria-live="polite" hidden></div>
+<div class="box all" id="groups">${favs.length ? `<div><div class="non fav">⭐ แอปที่ใช้บ่อย<a href="#/fav">แก้ไข</a></div><div class="g4">${favs.map(tile).join("")}</div></div>` : '<a class="non fav" href="#/fav">⭐ เลือกแอปที่ใช้บ่อย<span>เพิ่ม</span></a>'}
+${GROUPS.map(([n, bg, ink], i) => { const l = shown.filter(a => a.group === i); return l.length ? `<details open><summary style="background:${bg};color:${ink}">${n}<span>${l.length}</span><s></s></summary><div class="g4">${l.map(tile).join("")}</div></details>` : `<div class="non" style="background:${bg};color:${ink}">${n}<span>เร็ว ๆ นี้</span></div>`; }).join("")}</div></main>`, "#/");
+  const flat = s => s.toLowerCase().replace(/[\s-]/g, "");
+  $("#find").oninput = e => {
+    const q = flat(e.target.value), l = q ? shown.filter(a => flat(a.name + "|" + (GROUPS[a.group] || [""])[0]).includes(q)) : [];
+    $("#groups").hidden = !!q; $("#found").hidden = !q;
+    $("#found").innerHTML = l.length ? `<div class="g4">${l.map(tile).join("")}</div>` : '<p class="mut mid">ไม่พบระบบนี้</p>';
+  };
+  if (!load("guide-" + user.email, false)) { keep("guide-" + user.email, true); guide(); }
+}
+/* คำแนะนำครั้งแรก 3 หน้า */
+const PIN = "<p><b>iPhone</b><br>เปิดด้วย Safari กดปุ่มแชร์ แล้วเลือก “เพิ่มไปยังหน้าจอโฮม”</p><p><b>Android</b><br>เปิดด้วย Chrome กดจุดสามจุดมุมขวาบน แล้วเลือก “เพิ่มลงในหน้าจอหลัก”</p>";
+async function guide() {
+  const G = [["🏠", "ทุกระบบอยู่ที่นี่", "<p>แตะไอคอนเพื่อเปิดระบบ<br>หาไม่เจอให้พิมพ์ในช่องค้นหา<br>ระบบที่ใช้ทุกวัน เลือกไว้บนสุดได้ที่ ⭐</p>"], ["🔔", "ดูตัวเลขสีแดง", "<p>ที่แท็บประกาศ คือมีประกาศใหม่<br>ที่แท็บบัญชี คือมีคำตอบเรื่องที่แจ้ง</p><p>พบปัญหาให้กด 🛠️ แจ้งปัญหาการใช้งาน</p>"], ["📱", "เพิ่มไอคอนไว้หน้าจอมือถือ", PIN]];
+  for (let i = 0; i < G.length; i++) {
+    const end = i === G.length - 1, [ic, h, b] = G[i];
+    if (await ask(`<p class="ico">${ic}</p><h2>${h}</h2>${b}<p class="dots" aria-label="หน้า ${i + 1} จาก ${G.length}">${G.map((_, k) => `<i${k === i ? ' class="on"' : ""}></i>`).join("")}</p>`, end ? [["เริ่มใช้งาน"]] : [["ถัดไป"], ["ข้าม", "sec"]]) !== 0) return;
+  }
+}
+const MAXFAV = 8;
+async function favPage(live) {
+  const T = "แอปที่ใช้บ่อย", k = "fav-" + user.email; if (!cache.apps) wait(T, "#/");
+  let l; try { l = (await getApps()).filter(a => a.show); } catch (e) { if (live()) broken(T, "#/", "", e); return; }
+  if (!live()) return;
+  let f = load(k, []).filter(id => l.some(a => a.id === id));
+  paint(top(T, "#/") + `<main><p class="mut">เลือกได้ไม่เกิน ${MAXFAV} แอป เรียงตามลำดับที่เลือก</p><p class="err" id="err" role="alert"></p>${l.map(a => `<label class="box tog">${icon(a)}<span><b>${esc(a.name)}</b><small>${(GROUPS[a.group] || [""])[0]}</small></span><input type="checkbox" value="${esc(a.id)}"${f.includes(a.id) ? " checked" : ""}></label>`).join("") || '<p class="mut mid">ยังไม่มีระบบ</p>'}<a class="btn" href="#/">เสร็จแล้ว</a></main>`);
+  $app.querySelectorAll("main input").forEach(x => x.onchange = () => {
+    const full = x.checked && f.length >= MAXFAV; $("#err").textContent = full ? `เลือกครบ ${MAXFAV} แอปแล้ว เอาแอปอื่นออกก่อน` : "";
+    if (full) { x.checked = false; $("#err").scrollIntoView({ block: "center" }); return; }
+    f = f.filter(id => id !== x.value); if (x.checked) f.push(x.value); keep(k, f);
+  });
 }
 async function news(live) {
   wait("ประกาศ", "", "#/news");
@@ -100,11 +148,14 @@ async function news(live) {
 function account() {
   paint(top("บัญชี") + `<main class="fill"><div class="box who">${face(1)}<span><b>${esc(me.name)}</b><small>${esc(user.email)}</small><em>${esc(me.role)}</em>${me.admin ? "<em>แอดมิน</em>" : ""}</span></div>
 ${me.admin ? `<div class="box all"><div class="non" style="background:#e3e7ee;color:#36425a">สำหรับผู้ดูแล</div><div class="g4">${[["#/people", "👥", "รายชื่อผู้ใช้", "o"], ["#/posts", "📣", "ประกาศ", "v"], ["#/apps", "🧩", "จัดการระบบ", "g"], ["#/requests", "🔔", "การแจ้งเตือน", "p"]].map(([h, i, n, c]) => `<a class="ap" href="${h}">${icon({ icon: i, color: c })}<b>${n}</b></a>`).join("")}</div></div>` : ""}
-<div class="box menu"><a href="#/request/me"><i aria-hidden="true">🛠️</i>แจ้งปัญหาการใช้งาน</a><a href="#/mine"><i aria-hidden="true">📨</i>เรื่องที่ฉันแจ้ง</a><button type="button" id="pin"><i aria-hidden="true">📱</i>วิธีเพิ่มไอคอนไว้หน้าจอมือถือ</button></div>
+<div class="box menu"><a href="#/request/me"><i aria-hidden="true">🛠️</i>แจ้งปัญหาการใช้งาน</a><a href="#/mine"><i aria-hidden="true">📨</i>เรื่องที่ฉันแจ้ง</a><button type="button" id="how"><i aria-hidden="true">📖</i>แนะนำการใช้งาน</button><button type="button" id="pin"><i aria-hidden="true">📱</i>วิธีเพิ่มไอคอนไว้หน้าจอมือถือ</button></div>
+<div class="box size" role="group" aria-label="ขนาดตัวอักษร"><b>ขนาดตัวอักษร</b><div>${SIZES.map(([z, n]) => `<button type="button" class="btn sec" data-z="${z}" aria-pressed="${load("size", 1) === z}">${n}</button>`).join("")}</div></div>
 <button class="btn sec" id="bye">ออกจากระบบ</button>
 <p class="by">version ${VERSION}</p></main>`, "#/me");
   checkBadges();
-  $("#pin").onclick = () => tell("<h2>เพิ่มไอคอนไว้หน้าจอมือถือ</h2><p><b>iPhone</b><br>เปิดด้วย Safari กดปุ่มแชร์ แล้วเลือก “เพิ่มไปยังหน้าจอโฮม”</p><p><b>Android</b><br>เปิดด้วย Chrome กดจุดสามจุดมุมขวาบน แล้วเลือก “เพิ่มลงในหน้าจอหลัก”</p>");
+  $("#pin").onclick = () => tell("<h2>เพิ่มไอคอนไว้หน้าจอมือถือ</h2>" + PIN);
+  $("#how").onclick = guide;
+  $app.querySelectorAll("[data-z]").forEach(b => b.onclick = () => { keep("size", +b.dataset.z); setSize(); $app.querySelectorAll("[data-z]").forEach(x => x.setAttribute("aria-pressed", x === b)); });
   $("#bye").onclick = async b => { if (await ask("<h2>ออกจากระบบ?</h2><p>ระบบตรวจข้อสอบในเครื่องนี้จะออกจากระบบด้วย</p>", [["ออกจากระบบ", "del"], ["ยกเลิก", "sec"]]) === 0) { try { await within(api.leave()); history.replaceState(null, "", "#/"); } catch (e) { tell(`<p>${why(e)}</p>`); } } };
 }
 
@@ -294,6 +345,7 @@ function route() {
   const [, page = "", id = ""] = location.hash.split("/"); let key = ""; try { key = decodeURIComponent(id); } catch { }
   if (ADMIN[page]) return me.admin ? ADMIN[page](live, key) : go("#/");
   if (page === "news") return news(live);
+  if (page === "fav") return favPage(live);
   if (page === "me") return account();
   if (page === "request") return request(live, key === "me" ? "#/me" : "#/");
   if (page === "resend") return resend(live, key);
@@ -301,6 +353,7 @@ function route() {
   return home(live);
 }
 addEventListener("hashchange", route);
+addEventListener("touchstart", () => { }, { passive: true }); // ให้ iPhone แสดงผลตอนกดปุ่ม
 addEventListener("scroll", () => document.documentElement.classList.toggle("down", scrollY > 40), { passive: true }); // เลื่อนลงแล้วให้แถบบนสุดทึบ
 let away = 0; // กลับมาเปิดหลังพักไว้เกิน 5 นาที ให้โหลดประกาศและลิงก์ใหม่
 document.addEventListener("visibilitychange", () => {
