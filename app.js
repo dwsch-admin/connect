@@ -10,6 +10,8 @@ const ARTDIR = new URL("icons/", import.meta.url).href;
 const pic = (e, c) => Object.prototype.hasOwnProperty.call(ART, e) ? `<img src="${ARTDIR}${ART[e]}.png" alt="${c ? "" : e}"${c ? ` class="${c}"` : ""}>` : String(e ?? "").replace(/[&<>"]/g, "");
 const CHECK = "attend"; // รหัสของระบบที่แท็บเช็คชื่อเปิด
 const EMBED = ["adoc"]; // รหัสของระบบที่เปิดซ้อนในแอป เลี่ยงปัญหา Google หลายบัญชีบนมือถือ
+const TRIAL = ["attend"]; // ทดลองเปิดซ้อนเฉพาะแอดมิน
+const embeds = id => EMBED.includes(id) || !!(me && me.admin) && TRIAL.includes(id);
 const START = [
   ["scan", { name: "ตรวจข้อสอบ", link: "https://dwsch-admin.github.io/scan/", group: 0, icon: "📝", color: "p", pc: false, show: true, order: 1 }],
   ["adoc", { name: "A-Doc", link: "", group: 0, icon: "📂", color: "b", pc: true, show: true, order: 2 }],
@@ -75,7 +77,7 @@ const when = ms => { const day = t => new Date(t).setHours(0, 0, 0, 0), n = Math
 const fresh = ms => Date.now() - ms < 3 * 864e5;
 const icon = (a, badge) => `<i class="ic t-${COLORS.some(c => c[0] === a.color) ? a.color : "b"}" aria-hidden="true">${pic(a.icon)}${badge ? "<u>↗</u>" : ""}</i>`;
 function tile(a) {
-  const u = safe(a.link), here = u && EMBED.includes(a.id), out = u && !here && !inside(u), body = `${icon(a, out)}<b>${esc(a.name)}</b>${a.pc ? "<em>เหมาะกับคอม</em>" : ""}`;
+  const u = safe(a.link), here = u && embeds(a.id), out = u && !here && !inside(u), body = `${icon(a, out)}<b>${esc(a.name)}</b>${a.pc ? "<em>เหมาะกับคอม</em>" : ""}`;
   return u ? `<a class="ap" href="${here ? "#/open/" + esc(a.id) : esc(u)}"${out ? ' target="_blank" rel="noopener noreferrer"' : ""}>${body}</a>` : `<button type="button" class="ap" data-nolink="${esc(a.name)}">${body}</button>`;
 }
 
@@ -144,7 +146,7 @@ async function favPage(live) {
   });
 }
 async function openApp(live, id) {
-  if (!EMBED.includes(id)) return go("#/");
+  if (!embeds(id)) return go("#/");
   if (!cache.apps) wait("กำลังเปิด", "#/");
   let l; try { l = await getApps(); } catch (e) { if (live()) broken("เปิดระบบ", "#/", "", e); return; }
   if (!live()) return;
