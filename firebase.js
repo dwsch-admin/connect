@@ -36,4 +36,6 @@ export const dropPost = id => deleteDoc(doc(db, POSTS, id));
 export const apps = async () => rows(await getDocs(collection(db, APPS)));
 export const saveApp = (id, v) => setDoc(id ? doc(db, APPS, id) : doc(collection(db, APPS)), v);
 export async function saveApps(list) { const b = writeBatch(db); for (const [id, v] of list) b.set(doc(db, APPS, id), v); await b.commit(); }
+// บันทึกเฉพาะลำดับ ไม่ทับข้อมูลอื่นของระบบ
+export async function orderApps(list) { const b = writeBatch(db); for (const [id, order] of list) b.update(doc(db, APPS, id), { order }); await b.commit(); }
 export const dropApp = id => deleteDoc(doc(db, APPS, id));

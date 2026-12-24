@@ -135,7 +135,24 @@ async function apps(live) {
   wait("จัดการระบบ", "#/me");
   let l; try { l = await getApps(true); } catch (e) { if (live()) broken("จัดการระบบ", "#/me", "", e); return; }
   if (!live()) return;
-  paint(top("จัดการระบบ", "#/me") + `<main><div class="head"><div><h2>ระบบทั้งหมด</h2><p class="mut">${l.length} ระบบ</p></div><a class="btn" href="#/app">เพิ่มระบบ</a></div>${l.length ? `<div class="box list">${GROUPS.map((g, i) => l.filter(a => a.group === i).map(a => `<a class="sys" href="#/app/${esc(a.id)}">${icon(a)}<span><b>${esc(a.name)}</b><small>${g[0]}</small>${!a.show ? "<small>ซ่อนอยู่</small>" : ""}${!safe(a.link) ? '<small class="err">ยังไม่ได้ใส่ลิงก์</small>' : ""}</span><span class="pos">แก้ไข</span></a>`).join("")).join("")}</div>` : '<p class="mut">ยังไม่มีระบบ เริ่มจาก 5 ระบบที่ตกลงกันไว้ แล้วใส่ลิงก์ทีหลังได้</p><p class="err" id="err" role="alert"></p><button class="btn" id="seed">เพิ่ม 5 ระบบเริ่มต้น</button>'}</main>`);
+  paint(top("จัดการระบบ", "#/me") + `<main><div class="head"><div><h2>ระบบทั้งหมด</h2><p class="mut">${l.length} ระบบ กดลูกศรเพื่อเรียงลำดับในกลุ่ม</p></div><a class="btn" href="#/app">เพิ่มระบบ</a></div>${l.length ? '<div class="box all" id="list"></div>' : '<p class="mut">ยังไม่มีระบบ เริ่มจาก 5 ระบบที่ตกลงกันไว้ แล้วใส่ลิงก์ทีหลังได้</p><p class="err" id="err" role="alert"></p><button class="btn" id="seed">เพิ่ม 5 ระบบเริ่มต้น</button>'}</main>`);
+  const list = $("#list"), group = i => l.filter(a => a.group === i);
+  const arrow = (a, d, off) => `<button type="button" class="mv" data-id="${esc(a.id)}" data-d="${d}" aria-label="เลื่อน ${esc(a.name)} ${d < 0 ? "ขึ้น" : "ลง"}"${off ? " disabled" : ""}>${d < 0 ? "▲" : "▼"}</button>`;
+  const show = () => { list.innerHTML = GROUPS.map(([n, bg, ink], i) => { const g = group(i); return g.length ? `<div class="non" style="background:${bg};color:${ink}">${n}<span>${g.length}</span></div>${g.map((a, k) => `<div class="sys"><a href="#/app/${esc(a.id)}">${icon(a)}<span><b>${esc(a.name)}</b>${!a.show ? "<small>ซ่อนอยู่</small>" : ""}${!safe(a.link) ? '<small class="err">ยังไม่ได้ใส่ลิงก์</small>' : ""}<small>แตะเพื่อแก้ไข</small></span></a>${g.length > 1 ? arrow(a, -1, !k) + arrow(a, 1, k === g.length - 1) : ""}</div>`).join("")}` : ""; }).join(""); };
+  if (list) {
+    show(); let busy = false;
+    list.onclick = async e => {
+      const b = e.target.closest(".mv"); if (!b || busy) return;
+      const d = +b.dataset.d, a = l.find(x => x.id === b.dataset.id), g = group(a.group), k = g.indexOf(a), other = g[k + d]; if (!other) return;
+      g[k] = other; g[k + d] = a;
+      const all = GROUPS.flatMap((_, i) => i === a.group ? g : group(i)), change = all.map((x, i) => [x.id, i + 1]).filter(([id, n]) => l.find(x => x.id === id).order !== n);
+      busy = true; const ok = await act(b, () => api.orderApps(change)); busy = false;
+      if (!ok) return;
+      l = all.map((x, i) => ({ ...x, order: i + 1 })); cache.apps = l;
+      if (!live()) return;
+      show(); const mv = [...list.querySelectorAll(".mv")].filter(x => x.dataset.id === a.id); (mv.find(x => +x.dataset.d === d && !x.disabled) || mv.find(x => !x.disabled)).focus({ preventScroll: true });
+    };
+  }
   if ($("#seed")) $("#seed").onclick = async e => { if (await act(e.currentTarget, () => api.saveApps(START))) { cache.apps = null; if (live()) route(); } };
 }
 async function appForm(live, id) {
@@ -180,7 +197,7 @@ async function enter(u) {
 let listening = false;
 async function start() {
   state = "load"; route();
-  try { api = window.CONNECT_API || await within(import("./firebase.js?v=1")); if (!listening) { listening = true; api.onUser(enter); } }
+  try { api = window.CONNECT_API || await within(import("./firebase.js?v=2")); if (!listening) { listening = true; api.onUser(enter); } }
   catch (e) { console.warn(e); state = "fail"; problem = "เชื่อมต่อระบบไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่"; route(); }
 }
 
