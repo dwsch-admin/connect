@@ -1,7 +1,7 @@
 /* เชื่อมต่อ Firebase ของโรงเรียน ค่าในนี้เปิดเผยได้ การป้องกันข้อมูลอยู่ที่กฎของฐานข้อมูล */
 import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, initializeAuth, inMemoryPersistence } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, collection, query, orderBy, limit, getDocs, writeBatch, serverTimestamp, where, getCount, updateDoc, arrayUnion, increment } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-lite.js";
+import { getFirestore, doc, getDoc, setDoc, collection, query, orderBy, limit, getDocs, writeBatch, serverTimestamp, where, getCount, updateDoc, arrayUnion, increment, deleteField, runTransaction, Timestamp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-lite.js";
 
 const setup = {
   apiKey: "AIzaSyCHwWYsphsTTVnHlJYCYJXywOiCmdWYzqo",
@@ -11,7 +11,7 @@ const setup = {
 }, app = initializeApp(setup);
 const auth = getAuth(app), db = getFirestore(app);
 auth.languageCode = "th";
-const USERS = "connect_users", POSTS = "connect_posts", APPS = "connect_apps", ASKS = "connect_requests", ACKS = "connect_acks", STATS = "connect_stats", VISITS = "connect_visits", LOGS = "connect_log", ZONES = "connect_zones", CHECKS = "connect_checks", SECRET = "connect_secret";
+const USERS = "connect_users", POSTS = "connect_posts", APPS = "connect_apps", ASKS = "connect_requests", ACKS = "connect_acks", STATS = "connect_stats", VISITS = "connect_visits", LOGS = "connect_log", ZONES = "connect_zones", CHECKS = "connect_checks", SECRET = "connect_secret", SWEET = "connect_sweet", SUMS = "connect_sweetsum";
 const rows = s => s.docs.map(d => { const v = d.data(); return { ...v, id: d.id, at: v.at ? v.at.toMillis() : 0 }; });
 
 export const onUser = fn => onAuthStateChanged(auth, u => fn(u && (u.providerData.some(p => p.providerId === "google.com") ? { email: (u.email || "").toLowerCase(), photo: u.photoURL || "" } : { email: "student", photo: "", stu: true })));
@@ -41,6 +41,7 @@ export async function dropZone(id, n) { const b = writeBatch(db); note(b, n); b.
 export const checks = async (from, to) => rows(await getDocs(query(collection(db, CHECKS), where("day", ">=", from), where("day", "<=", to)))).map(c => ({ ...c, r: c.r || "am", ed: c.ed ? c.ed.toMillis() : 0 }));
 export const saveCheck = (day, z, v, old, r) => old ? updateDoc(doc(db, CHECKS, old.id), { ...v, ed: serverTimestamp() }) : setDoc(doc(db, CHECKS, day + "_" + z.id + "_" + r), { ...v, r, day, zone: z.id, name: z.name, rooms: z.rooms, at: serverTimestamp() });
 export async function dropCheck(id, n) { const b = writeBatch(db); note(b, n); b.delete(doc(db, CHECKS, id)); await b.commit(); }
+export async function wipeCheck(id) { const b = writeBatch(db); b.delete(doc(db, CHECKS, id)); await b.commit(); } // นักเรียนล้างผลของวันนี้ เขียน Log ไม่ได้
 export const stuPosts = async () => rows(await getDocs(query(collection(db, POSTS), where("to", "in", ["stu", "all"]))));
 
 export const person = async email => { const d = await getDoc(doc(db, USERS, email)); return d.exists() ? d.data() : null; };
@@ -53,7 +54,9 @@ export async function savePerson(old, email, v, n) {
   if (old && old !== email) { b.delete(doc(db, USERS, old)); b.delete(doc(db, VISITS, old)); }
   await b.commit();
 }
-export async function dropPerson(email, n) { const b = writeBatch(db); note(b, n); b.delete(doc(db, USERS, email)); b.delete(doc(db, VISITS, email)); await b.commit(); }
+// ครูแก้ได้เฉพาะ 4 ช่องของตัวเอง ช่องที่เว้นว่างลบออก
+export async function saveMine(mail, v, n) { const b = writeBatch(db); note(b, n); b.update(doc(db, USERS, mail), { ...Object.fromEntries(["nick", "tel", "line", "en"].map(k => [k, v[k] || deleteField()])), at: serverTimestamp() }); await b.commit(); }
+export async function dropPerson(email, n) { const b = writeBatch(db); note(b, n); b.delete(doc(db, USERS, email)); b.delete(doc(db, VISITS, email)); for (let i = 0; i < 8; i++) b.delete(doc(db, SWEET, email, "m", new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() + 1 - i, 1)).toISOString().slice(0, 7))); await b.commit(); }
 
 export const posts = async n => rows(await getDocs(query(collection(db, POSTS), orderBy("at", "desc"), limit(n))));
 // แก้ประกาศเดิมใช้เวลาเดิม ลงใหม่ใช้เวลาปัจจุบัน
@@ -105,3 +108,38 @@ export async function backup(n) {
   const b = writeBatch(db); note(b, n); await b.commit();
   return { users, apps, posts, requests, zones, checks };
 }
+
+/* เรียกใช้ข้อมูลสำรอง: เขียนเฉพาะช่องที่รู้จัก ผู้ใช้รวมกับข้อมูลเดิม (ไฟล์เก่าไม่มีเบอร์ จะไม่ลบเบอร์ที่กรอกใหม่) คืนจำนวนรายการ */
+export async function restore(d, n) {
+  const KEYS = { users: [USERS, ["name", "en", "role", "admin", "nick", "tel", "line"]], apps: [APPS, ["name", "en", "link", "group", "icon", "color", "pc", "show", "order"]], posts: [POSTS, ["title", "body", "at", "pin", "end", "ack", "to"]], requests: [ASKS, ["title", "app", "body", "name", "role", "mail", "at", "st", "seen", "log", "re", "msg"]], zones: [ZONES, ["name", "rooms"]], checks: [CHECKS, ["day", "zone", "r", "name", "rooms", "s", "t", "at", "ed"]] };
+  const time = t => typeof t === "number" ? Timestamp.fromMillis(t) : new Timestamp(t.seconds, t.nanoseconds || 0), mine = auth.currentUser.email.toLowerCase(), all = [];
+  for (const [k, [col, keys]] of Object.entries(KEYS)) for (const x of d[k] || []) {
+    const v = Object.fromEntries(keys.filter(q => x[q] !== undefined && x[q] !== null).map(q => [q, q === "at" || q === "ed" ? time(x[q]) : x[q]]));
+    if (k === "users") { v.at = serverTimestamp(); if (x.id === mine) v.admin = true; } // ไม่ปลดแอดมินของคนที่กำลังทำ
+    all.push([doc(db, col, x.id), v, k === "users"]);
+  }
+  for (let i = 0; i < all.length; i += 100) { const b = writeBatch(db); if (!i) note(b, n); for (const [ref, v, merge] of all.slice(i, i + 100)) merge ? b.set(ref, v, { merge: true }) : b.set(ref, v); await b.commit(); }
+  return all.length;
+}
+
+/* บันทึกงดหวาน: connect_sweet/{อีเมล}/m/{ปี-เดือน} = { s: ข้อความ JSON ของแต่ละวัน, ok: จำนวนวันที่งดได้, at }
+   ยอดรวมทั้งโรงเรียน connect_sweetsum/{ปี-เดือน} = { n } เพิ่มลดพร้อมกันในชุดเดียว ไม่มีชื่อใคร */
+const sweets = mail => collection(db, SWEET, mail, "m");
+export async function sweetAll(mail, oldest) {
+  const s = await getDocs(sweets(mail)), out = {};
+  for (const d of s.docs) {
+    if (d.id >= oldest) Object.assign(out, JSON.parse(d.data().s));
+    else { const b = writeBatch(db); b.delete(d.ref); b.commit().catch(console.warn); dropSum(d.id); } // เกิน 6 เดือน ลบทิ้ง
+  }
+  return out;
+}
+const dropSum = m => { const b = writeBatch(db); b.delete(doc(db, SUMS, m)); b.commit().catch(console.warn); };
+export const sweetPut = (mail, day, v) => runTransaction(db, async t => {
+  const m = day.slice(0, 7), ref = doc(db, SWEET, mail, "m", m), d = await t.get(ref), had = d.exists() ? d.data() : { s: "{}", ok: 0 }, all = JSON.parse(had.s);
+  if (v) all[day] = v; else delete all[day];
+  const ok = Object.values(all).filter(x => x.s === "ok").length;
+  t.set(ref, { s: JSON.stringify(all), ok, at: serverTimestamp() });
+  if (ok !== had.ok) t.set(doc(db, SUMS, m), { n: increment(ok - had.ok) }, { merge: true });
+  return all;
+});
+export const sweetSum = async m => { const d = await getDoc(doc(db, SUMS, m)); return d.exists() ? Math.max(0, d.data().n) : 0; };
