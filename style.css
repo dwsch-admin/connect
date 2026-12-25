@@ -30,7 +30,7 @@ button,a,label{touch-action:manipulation}[hidden]{display:none!important}
 .hd.sub h1{flex:1;min-width:0;font-size:calc(16px*var(--z));line-height:1.3}
 .rb{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center}.rb svg{width:22px;height:22px}
 .txt{flex:none;border-radius:22px;min-height:40px;padding:0 15px;display:flex;align-items:center;font-weight:600;font-size:calc(13px*var(--z))}
-.big{font-size:calc(22px*var(--z));line-height:1.25;padding:4px max(var(--gut),var(--sr)) 4px max(var(--gut),var(--sl))}
+h1.big{font-size:calc(22px*var(--z));line-height:1.25;padding:4px max(var(--gut),var(--sr)) 4px max(var(--gut),var(--sl))}
 /* ไล่จางใต้นาฬิกาตอนเลื่อน ใช้สีพื้น ไม่ใช้ความเบลอ */
 body:before{content:"";position:fixed;z-index:5;top:0;left:0;right:0;height:calc(18px + var(--st));background:linear-gradient(var(--bg) 55%,color-mix(in srgb,var(--bg) 0%,transparent));opacity:0;transition:opacity .2s;pointer-events:none}.low body:before{opacity:1}
 /* ไอคอนหน้าจอโฮมที่เพิ่มไว้ก่อนเปลี่ยนแบบ นาฬิกาจะเป็นสีขาว จึงต้องมีพื้นเข้มรองไว้ */
