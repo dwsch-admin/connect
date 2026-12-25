@@ -33,7 +33,7 @@ button,a,label{touch-action:manipulation}[hidden]{display:none!important}
 .txt{flex:none;border-radius:22px;min-height:40px;padding:0 15px;display:flex;align-items:center;font-weight:600;font-size:calc(13px*var(--z))}
 h1.big{font-size:calc(22px*var(--z));line-height:1.25;padding:4px max(var(--gut),var(--sr)) 4px max(var(--gut),var(--sl))}
 /* แถบแดงหลังนาฬิกา ตอนเลื่อนลงและหน้าล็อกอิน */
-body:before{content:"";position:fixed;z-index:5;top:0;left:0;right:0;height:var(--st);background:var(--red1);opacity:0;pointer-events:none}.low body:before,:root:has(.gate) body:before{opacity:1}
+body:before{content:"";position:fixed;z-index:5;top:0;left:0;right:0;height:var(--st);background:var(--red1);opacity:0;pointer-events:none}.low body:before,:root:has(.gate) body:before{opacity:1}.nost body:before{display:none}
 
 main{flex:1;width:100%;display:flex;flex-direction:column;gap:9px;padding:6px max(var(--gut),var(--sr)) 28px max(var(--gut),var(--sl))}
 .tabbed main{padding-bottom:calc(100px + env(safe-area-inset-bottom))}

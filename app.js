@@ -6,7 +6,7 @@ const en = (() => { try { return localStorage.getItem("dwc-lang") === '"en"'; } 
 const _ = s => en && Object.prototype.hasOwnProperty.call(EN, s) ? EN[s] : s, tr = (a, b) => en ? b : a, called = x => en && x.en || x.name || "";
 const howMany = n => tr(n + " ระบบ", n + (n === 1 ? " app" : " apps"));
 document.documentElement.lang = tr("th", "en");
-const VERSION = "2026.12.26", NAME = _("รัก D Connect");
+const VERSION = "2026.12.26.1", NAME = _("รัก D Connect");
 const GROUPS = [["กลุ่มบริหารวิชาการ", "#2f7be8"], ["กลุ่มบริหารงบประมาณ", "#1f9c74"], ["กลุ่มบริหารงานบุคคล", "#7a4fd6"], ["กลุ่มบริหารกิจการนักเรียน", "#e0467f"], ["กลุ่มบริหารทั่วไป", "#f0892b"]];
 const ROLES = ["ผอ.", "รองผอ.", "ครู", "ครูผู้ช่วย", "ครูอัตราจ้าง", "บุคลากร"];
 const COLORS = [["b", _("ฟ้า")], ["p", _("ชมพู")], ["g", _("เขียว")], ["o", _("ส้ม")], ["v", _("ม่วง")]];
@@ -59,6 +59,14 @@ setTheme(); night.addEventListener?.("change", setTheme);
 /* ความใสของกระจก 0 ทึบ ถึง 100 ใส และความเข้มของสีกลุ่มงานที่ตามกัน (l = โหมดสว่าง, d = โหมดมืด) */
 const setClear = v => { const c = Math.max(0, Math.min(100, Number.isFinite(+v) ? +v : 45)) / 100, st = document.documentElement.style; st.setProperty("--cl", c); [["l1", 48, 42], ["l2", 20, 18], ["l3", 24, 22], ["d1", 62, 52], ["d2", 25, 23], ["d3", 32, 29]].forEach(([k, a, b]) => st.setProperty("--" + k, (a - b * c).toFixed(1) + "%")); };
 setClear(load("clear", 45));
+/* iPhone บางรุ่นหรือไอคอนที่เพิ่มไว้ก่อนเปลี่ยนแบบ วาดแอปเต็มจอแต่แจ้งระยะนาฬิกาเป็น 0 จึงเว้นที่เองตามขนาดจอ */
+const notch = document.createElement("div"); notch.style.cssText = "position:fixed;visibility:hidden;pointer-events:none;width:0;height:env(safe-area-inset-top,0px)"; document.body.append(notch);
+const setNotch = () => {
+  const h = Math.max(screen.width, screen.height), bad = navigator.standalone === true && /iPhone/.test(navigator.userAgent) && innerHeight > innerWidth && notch.offsetHeight < 20 && innerHeight > h - 20;
+  const r = document.documentElement; r.classList.toggle("nost", bad);
+  bad ? r.style.setProperty("--st", (h < 800 ? 20 : [812, 844, 896, 926].includes(h) ? 50 : h === 852 || h === 932 ? 59 : h === 912 ? 68 : 62) + "px") : r.style.removeProperty("--st");
+};
+setNotch(); addEventListener("resize", setNotch); addEventListener("pageshow", () => setTimeout(setNotch, 300)); document.addEventListener("visibilitychange", () => setTimeout(setNotch, 300));
 /* แถบบอกเมื่อเน็ตหลุด */
 const net = Object.assign(document.createElement("div"), { id: "net", hidden: true }); net.setAttribute("role", "status"); document.body.append(net);
 const setNet = () => { net.hidden = navigator.onLine; net.textContent = navigator.onLine ? "" : _("ไม่มีอินเทอร์เน็ต"); };
