@@ -6,7 +6,7 @@ const en = (() => { try { return localStorage.getItem("dwc-lang") === '"en"'; } 
 const _ = s => en && Object.prototype.hasOwnProperty.call(EN, s) ? EN[s] : s, tr = (a, b) => en ? b : a, called = x => en && x.en || x.name || "";
 const howMany = n => tr(n + " แอป", n + (n === 1 ? " app" : " apps"));
 document.documentElement.lang = tr("th", "en");
-const VERSION = "2026.12.26.8", NAME = _("รัก D Connect"), KIDNAME = _("รัก D Student"), TEACHNAME = _("รัก D Teacher"); // NAME ใช้ก่อนเข้าสู่ระบบ
+const VERSION = "2026.12.26.9", NAME = _("รัก D Connect"), KIDNAME = _("รัก D Student"), TEACHNAME = _("รัก D Teacher"); // NAME ใช้ก่อนเข้าสู่ระบบ
 const GROUPS = [["กลุ่มบริหารวิชาการ", "#2f7be8"], ["กลุ่มบริหารงบประมาณ", "#1f9c74"], ["กลุ่มบริหารงานบุคคล", "#7a4fd6"], ["กลุ่มบริหารกิจการนักเรียน", "#e0467f"], ["กลุ่มบริหารทั่วไป", "#f0892b"]];
 const ROLES = ["ผอ.", "รองผอ.", "ครู", "ครูผู้ช่วย", "ครูอัตราจ้าง", "บุคลากร"];
 const COLORS = [["b", _("ฟ้า")], ["p", _("ชมพู")], ["g", _("เขียว")], ["o", _("ส้ม")], ["v", _("ม่วง")]];
@@ -665,7 +665,7 @@ async function zoneForm(live, id) {
 }
 /* หน้าใส่รหัสของนักเรียน */
 function codePage() {
-  lastHash = null; paint(top(_("สำหรับนักเรียน"), "#/") + `<main><div class="mid">${icon({ icon: "leaf" })}<h2>${_("ผู้รายงานเขตพื้นที่")}</h2><p class="mut">${_("ใส่รหัสที่ได้จากครู ใส่ครั้งแรกครั้งเดียว")}</p></div><label>${_("รหัสนักเรียน")}<input id="cd" maxlength="30" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go"></label><button type="button" class="btn" id="in">${_("เข้าใช้งาน")}</button></main>`);
+  lastHash = null; paint(top(KIDNAME, "#/") + `<main><div class="mid">${icon({ icon: "leaf" })}<h2>${_("ผู้รายงานเขตพื้นที่")}</h2><p class="mut">${_("ใส่รหัสที่ได้จากครู ใส่ครั้งแรกครั้งเดียว")}</p></div><label>${_("รหัสนักเรียน")}<input id="cd" maxlength="30" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go"></label><button type="button" class="btn" id="in">${_("เข้าใช้งาน")}</button></main>`);
   const b = $("#in"), i = $("#cd"); i.onkeydown = e => { if (e.key === "Enter") b.click(); };
   b.onclick = async () => {
     const v = i.value.trim().toLowerCase(), bad = _("รหัสไม่ถูกต้อง ลองใหม่หรือถามครู"); if (!v) return flaw(i, _("ใส่รหัสก่อน")); if (!goodCode(v)) return flaw(i, bad); b.disabled = true;
@@ -792,9 +792,20 @@ const cover = (el, back) => {
 };
 function shrink() { if (!grown || !/^#?\/?$|^#\/me$/.test(location.hash)) return; const el = [...$app.querySelectorAll(".ap")].find(x => x.getAttribute("href") === grown); if (!el && !$(".ap")) return; grown = null; if (el && !calm.matches) requestAnimationFrame(() => cover($(".ic", el), true)); }
 let away = 0; // กลับมาเปิดหลังพักไว้เกิน 5 นาที ให้โหลดประกาศและลิงก์ใหม่
+/* มีเวอร์ชันใหม่บนเว็บ: โหลดหน้าใหม่เองตอนเปิดแอปหรือกลับมาที่แอป ถ้าไม่ได้พิมพ์อะไรค้างอยู่ (มือถือจำหน้าเก่าไว้ได้นาน) */
+const buildOf = t => (t.match(/app\.js\?v=(\d+)/) || [])[1], build = buildOf(document.querySelector('script[src*="app.js?v="]')?.getAttribute("src") || "");
+let looked = 0;
+async function fresher() {
+  if (!build || Date.now() - looked < 6e4) return; looked = Date.now();
+  try {
+    const n = buildOf(await (await fetch(location.pathname + location.search, { cache: "reload" })).text());
+    if (!n || +n <= +build || dirty() || document.querySelector("dialog") || document.activeElement?.matches("input,textarea") || sessionStorage.getItem("dwc-new") === n) return;
+    sessionStorage.setItem("dwc-new", n); location.reload(); // จำไว้ว่าโหลดเวอร์ชันนี้แล้ว กันวนซ้ำ
+  } catch (e) { console.warn(e); }
+}
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) { away = Date.now(); alive(); return; }
-  visit(); newDay(); const zone = /^#\/zones?$/.test(location.hash) && !me?.admin || location.hash === "#/zone";
+  fresher(); visit(); newDay(); const zone = /^#\/zones?$/.test(location.hash) && !me?.admin || location.hash === "#/zone";
   if (on() && away && zone && Date.now() - away > 15e3 && !document.querySelector("dialog")) return route();
   if (on() && away && Date.now() - away > 3e5 && /^#?\/?$|^#\/news/.test(location.hash) && !document.querySelector("dialog")) { cache = { apps: null, posts: null }; if (state === "in") checkBadges(); route(); }
 });
@@ -812,4 +823,4 @@ async function openCheck() {
   const b = cache.apps.find(z => z.id === CHECK && z.show), v = b && safe(b.link);
   if (v) { use(b.name); location.href = v; } else noLink(_("เช็คชื่อนักเรียน")); // เปิดแท็บใหม่หลังรอโหลดจะถูกเบราว์เซอร์กั้น
 }
-start();
+start(); fresher();
