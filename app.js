@@ -6,7 +6,7 @@ const en = (() => { try { return localStorage.getItem("dwc-lang") === '"en"'; } 
 const _ = s => en && Object.prototype.hasOwnProperty.call(EN, s) ? EN[s] : s, tr = (a, b) => en ? b : a, called = x => en && x.en || x.name || "";
 const howMany = n => tr(n + " ระบบ", n + (n === 1 ? " app" : " apps"));
 document.documentElement.lang = tr("th", "en");
-const VERSION = "2026.12.26.3", NAME = _("รัก D Connect");
+const VERSION = "2026.12.26.4", NAME = _("รัก D Connect");
 const GROUPS = [["กลุ่มบริหารวิชาการ", "#2f7be8"], ["กลุ่มบริหารงบประมาณ", "#1f9c74"], ["กลุ่มบริหารงานบุคคล", "#7a4fd6"], ["กลุ่มบริหารกิจการนักเรียน", "#e0467f"], ["กลุ่มบริหารทั่วไป", "#f0892b"]];
 const ROLES = ["ผอ.", "รองผอ.", "ครู", "ครูผู้ช่วย", "ครูอัตราจ้าง", "บุคลากร"];
 const COLORS = [["b", _("ฟ้า")], ["p", _("ชมพู")], ["g", _("เขียว")], ["o", _("ส้ม")], ["v", _("ม่วง")]];
