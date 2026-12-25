@@ -1,11 +1,11 @@
 {
-  "name": "รัก D connect โรงเรียนดงสว่างวิทยา",
-  "short_name": "รัก D connect",
+  "name": "รัก D Connect โรงเรียนดงสว่างวิทยา",
+  "short_name": "รัก D Connect",
   "lang": "th",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "theme_color": "#ffffff",
+  "theme_color": "#6d0c1f",
   "background_color": "#ffffff",
   "icons": [{ "src": "logo.png", "sizes": "315x315", "type": "image/png" }]
 }
