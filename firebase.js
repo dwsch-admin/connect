@@ -1,22 +1,47 @@
 /* เชื่อมต่อ Firebase ของโรงเรียน ค่าในนี้เปิดเผยได้ การป้องกันข้อมูลอยู่ที่กฎของฐานข้อมูล */
-import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
-import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, initializeAuth, inMemoryPersistence } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, collection, query, orderBy, limit, getDocs, writeBatch, serverTimestamp, where, getCount, updateDoc, arrayUnion, increment } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-lite.js";
 
-const app = initializeApp({
+const setup = {
   apiKey: "AIzaSyCHwWYsphsTTVnHlJYCYJXywOiCmdWYzqo",
   authDomain: "dw-exam-a0249.firebaseapp.com",
   projectId: "dw-exam-a0249",
   appId: "1:197765734993:web:2876a4d9580d6d968e4e70"
-});
+}, app = initializeApp(setup);
 const auth = getAuth(app), db = getFirestore(app);
 auth.languageCode = "th";
-const USERS = "connect_users", POSTS = "connect_posts", APPS = "connect_apps", ASKS = "connect_requests", ACKS = "connect_acks", STATS = "connect_stats", VISITS = "connect_visits", LOGS = "connect_log";
+const USERS = "connect_users", POSTS = "connect_posts", APPS = "connect_apps", ASKS = "connect_requests", ACKS = "connect_acks", STATS = "connect_stats", VISITS = "connect_visits", LOGS = "connect_log", ZONES = "connect_zones", CHECKS = "connect_checks", SECRET = "connect_secret";
 const rows = s => s.docs.map(d => { const v = d.data(); return { ...v, id: d.id, at: v.at ? v.at.toMillis() : 0 }; });
 
-export const onUser = fn => onAuthStateChanged(auth, u => fn(u && { email: (u.email || "").toLowerCase(), photo: u.photoURL || "" }));
+export const onUser = fn => onAuthStateChanged(auth, u => fn(u && (u.providerData.some(p => p.providerId === "google.com") ? { email: (u.email || "").toLowerCase(), photo: u.photoURL || "" } : { email: "student", photo: "", stu: true })));
 export const signIn = () => { const p = new GoogleAuthProvider(); p.setCustomParameters({ prompt: "select_account" }); return signInWithPopup(auth, p); };
 export const leave = () => signOut(auth);
+
+/* รหัสนักเรียน: 1 รหัส = 1 บัญชีของ Firebase ชื่อบัญชีคำนวณจากรหัส จึงไม่มีรหัสหรือชื่อบัญชีอยู่ในโค้ด
+   เอกสาร connect_secret/student อ่านได้เฉพาะแอดมิน เก็บ code, uid ที่ใช้ได้ตอนนี้ และ open
+   เปลี่ยนรหัส = สร้างบัญชีใหม่แล้วชี้ uid ไปที่บัญชีนั้น บัญชีเดิมหมดสิทธิ์ทันที */
+const mailOf = async code => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("ruk-d:" + code)))].slice(0, 16).map(b => b.toString(16).padStart(2, "0")).join("") + "@student.invalid";
+export const codeIn = async code => signInWithEmailAndPassword(auth, await mailOf(code), code);
+export const secret = async () => { const d = await getDoc(doc(db, SECRET, "student")); return d.exists() ? d.data() : null; };
+export async function setCode(code, n) {
+  const side = initializeApp(setup, "code" + Date.now()), a = initializeAuth(side, { persistence: inMemoryPersistence }), mail = await mailOf(code); let uid; // แยกจากบัญชีแอดมินที่เข้าอยู่
+  try {
+    try { uid = (await createUserWithEmailAndPassword(a, mail, code)).user.uid; }
+    catch (e) { if (e.code !== "auth/email-already-in-use") throw e; uid = (await signInWithEmailAndPassword(a, mail, code)).user.uid; } // เคยใช้รหัสนี้แล้ว
+  } finally { deleteApp(side).catch(console.warn); }
+  const b = writeBatch(db); note(b, n); b.set(doc(db, SECRET, "student"), { code, uid, open: true, at: serverTimestamp() }); await b.commit();
+}
+export async function setOpen(open, n) { const b = writeBatch(db); note(b, n); b.update(doc(db, SECRET, "student"), { open }); await b.commit(); }
+
+// เขตและผลตรวจ: ผลละ 1 เอกสารต่อเขตต่อวัน รหัสเอกสารคือ วันที่_เขต จึงส่งซ้ำไม่ได้
+export const zones = async () => rows(await getDocs(collection(db, ZONES)));
+export async function saveZone(id, v, n) { const b = writeBatch(db); note(b, n); b.set(id ? doc(db, ZONES, id) : doc(collection(db, ZONES)), v); await b.commit(); }
+export async function dropZone(id, n) { const b = writeBatch(db); note(b, n); b.delete(doc(db, ZONES, id)); await b.commit(); }
+export const checks = async (from, to) => rows(await getDocs(query(collection(db, CHECKS), where("day", ">=", from), where("day", "<=", to)))).map(c => ({ ...c, ed: c.ed ? c.ed.toMillis() : 0 }));
+export const saveCheck = (day, z, v, old) => old ? updateDoc(doc(db, CHECKS, old.id), { ...v, ed: serverTimestamp() }) : setDoc(doc(db, CHECKS, day + "_" + z.id), { ...v, day, zone: z.id, name: z.name, rooms: z.rooms, at: serverTimestamp() });
+export async function dropCheck(id, n) { const b = writeBatch(db); note(b, n); b.delete(doc(db, CHECKS, id)); await b.commit(); }
+export const stuPosts = async () => rows(await getDocs(query(collection(db, POSTS), where("to", "in", ["stu", "all"]))));
 
 export const person = async email => { const d = await getDoc(doc(db, USERS, email)); return d.exists() ? d.data() : null; };
 export const people = async () => rows(await getDocs(collection(db, USERS)));
@@ -76,7 +101,7 @@ export async function logs() { // เหลือ 30 รายการล่า
   return l.slice(0, 30);
 }
 export async function backup(n) {
-  const all = async c => rows(await getDocs(collection(db, c))), [users, apps, posts, requests] = await Promise.all([USERS, APPS, POSTS, ASKS].map(all));
+  const all = async c => rows(await getDocs(collection(db, c))), [users, apps, posts, requests, zones, checks] = await Promise.all([USERS, APPS, POSTS, ASKS, ZONES, CHECKS].map(all)); // ไม่รวมรหัสนักเรียน
   const b = writeBatch(db); note(b, n); await b.commit();
-  return { users, apps, posts, requests };
+  return { users, apps, posts, requests, zones, checks };
 }

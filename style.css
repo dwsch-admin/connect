@@ -57,7 +57,7 @@ main{flex:1;width:100%;display:flex;flex-direction:column;gap:9px;padding:6px ma
 .news>em{flex:none;font-size:calc(12px*var(--z));font-weight:600;border-radius:20px;padding:2px 10px;background:var(--soft);color:var(--a)}
 /* การ์ดประกาศสีเหลืองทอง */
 .box.news{background:linear-gradient(135deg,#ffe9a3,#ffcf4d 55%,#f7b92e);color:#3d2600;box-shadow:inset 0 1.5px 1px -.5px #fffd,inset 0 -1.5px 1px -.5px #fff9,0 0 0 .5px #a86f0066,0 8px 20px -10px #c98a00b0}.news small{color:#5a3b00}.news>em{background:#a3182f;color:#fff}
-.dark .box.news{background:linear-gradient(135deg,#f3cd62,#d9a326 60%,#b9820f);color:#2a1900}.dark .news small{color:#3a2400}
+.dark .box.news{background:linear-gradient(135deg,#f3cd62,#d9a326 60%,#b9820f);color:#2a1900}.dark .news small{color:#2a1900}
 .gh{display:flex;width:100%;align-items:center;gap:8px;border:0;background:none;text-align:left;padding:8px 14px;font-weight:600;font-size:calc(13.5px*var(--z));min-height:42px}.gh em{font-weight:400;margin-left:auto;font-size:calc(12px*var(--z));color:var(--mut);white-space:nowrap}.gh em.lk{color:var(--a)}
 .gh>i{width:9px;height:9px;border-radius:50%;flex:none}.gh>svg{flex:none;width:13px;height:13px;transition:transform .45s var(--sp);color:var(--mut)}.shut .gh>svg{transform:rotate(-90deg)}
 .fold{display:grid;grid-template-rows:1fr;transition:grid-template-rows .45s var(--out)}.shut .fold{grid-template-rows:0fr}.fold>div{overflow:hidden;min-height:0}.shut .fold>div{visibility:hidden;transition:visibility 0s .4s}
@@ -127,7 +127,7 @@ input[type=date]{-webkit-appearance:none;appearance:none}
 /* แถบปรับความใส */
 .cv{display:flex;justify-content:space-between}.cv output{color:var(--a)}
 .smp{position:relative;height:74px;margin:9px 0 10px;border-radius:18px;overflow:hidden;display:flex;align-items:center;justify-content:space-around;background:linear-gradient(100deg,#ffd76b,#f79ac0 38%,#8f7bf0 68%,#54c6e8)}.smp .ic{--s:46px;margin:0}.smp .glass{position:absolute;inset:15px 26px;border-radius:24px;display:grid;place-items:center;font-weight:700}
-.rg{display:flex;align-items:center;gap:10px;font-size:calc(12.5px*var(--z));color:var(--mut)}.rg input[type=range]{flex:1;min-width:0;min-height:32px;margin:0;padding:0;border:0;background:none;accent-color:var(--a)}
+.rg{display:flex;align-items:center;gap:10px;font-size:calc(12.5px*var(--z));color:var(--mut)}.rg input[type=range]{flex:1;min-width:0;min-height:44px;margin:-6px 0;padding:0;border:0;background:none;accent-color:var(--a)}
 
 /* ล็อกอิน */
 .gate{--w:400px;min-height:100vh;min-height:100dvh;text-align:center;padding-top:calc(24px + var(--st));padding-bottom:calc(26px + env(safe-area-inset-bottom))}
@@ -145,6 +145,14 @@ dialog.sheet[open]{animation:rise .5s cubic-bezier(.25,1.12,.4,1)}@keyframes ris
 .dots{display:flex;gap:6px;justify-content:center;padding:6px 0 2px}.dots i{width:7px;height:7px;border-radius:50%;background:var(--pl)}.dots .on{background:var(--a)}
 .grow{position:fixed;z-index:20;background:var(--card);pointer-events:none;box-shadow:0 0 0 .5px var(--edge)}
 #net{position:fixed;z-index:9;left:50%;bottom:calc(98px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#2a1518;color:#fff;border:1px solid #ffffff55;border-radius:20px;padding:7px 18px;font-weight:700;font-size:13px;white-space:nowrap;pointer-events:none}
+/* บันทึกแล้ว */
+#ok{position:fixed;z-index:9;left:50%;bottom:calc(98px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:7px;padding:9px 18px;border-radius:22px;background:#1c7a45;color:#fff;font-weight:600;font-size:calc(13.5px*var(--z));white-space:nowrap;pointer-events:none;box-shadow:0 0 0 .5px #ffffff55,0 8px 22px -6px #0007;transform:translate(-50%,16px) scale(.92);opacity:0;visibility:hidden;transition:transform .35s var(--sp),opacity .2s,visibility 0s .2s}#ok.on{transform:translate(-50%,0);opacity:1;visibility:visible;transition-delay:0s}#ok svg{width:17px;height:17px}
+/* ช่องที่กรอกไม่ถูก */
+.bad:is(input,textarea,select){border-color:var(--er)!important;box-shadow:0 0 0 1.5px var(--er)}.chips.bad{outline:2px solid var(--er);outline-offset:6px;border-radius:14px}#flaw{display:block;margin-top:6px;font-size:calc(13px*var(--z))}.chips+#flaw{margin-top:12px}
+/* หัวใจลอยจากการ์ดชื่อ */
+.day{cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation}.love{position:fixed;z-index:19;pointer-events:none}.love svg{display:block;width:100%}
+/* พื้นที่แตะอย่างน้อย 44px โดยขนาดที่เห็นคงเดิม */
+.rb,.txt,.btn,.mv,.seg button,.gh:is(a,button){position:relative}.rb:after,.txt:after,.btn:after,.mv:after,.seg button:after,.gh:is(a,button):after{content:"";position:absolute;inset:-2px 0}.mv:after{inset:-1px}.rb:after,.seg button:after{inset:-3px 0}.rb:after{inset:-2px}
 /* ระบบที่เปิดซ้อนในแอป */
 .frame{animation:none!important;position:relative;padding:0;min-height:0;justify-content:center}.frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
 
@@ -159,6 +167,23 @@ dialog.sheet[open]{animation:rise .5s cubic-bezier(.25,1.12,.4,1)}@keyframes ris
 @media (min-width:600px){:root{--gut:max(28px,calc((100vw - var(--w))/2))}:root:has(.home){--w:1240px}:root{--w:860px}.hd:after{background-size:max(560px,42vw) auto;-webkit-mask-image:linear-gradient(270deg,#000 160px,#0000 max(540px,40vw));mask-image:linear-gradient(270deg,#000 160px,#0000 max(540px,40vw))}
 .home .ic:not(.s){--s:54px}.home .ap b{font-size:calc(12.5px*var(--z))}.g4{grid-template-columns:repeat(5,minmax(0,1fr));gap:13px 6px;padding:8px 12px 15px}.tabs{width:350px}body{font-size:calc(14px*var(--z))}.lgo{width:46px;height:46px}.gate{--gut:max(28px,calc((100vw - 400px)/2))}.lg .lgo{width:150px;height:150px}}
 @media (min-width:1000px){.g4{grid-template-columns:repeat(6,minmax(0,1fr))}}
+/* ผลการตรวจเขตฯ */
+.zl{padding:3px 0}.zl .head{padding:6px 14px}.zn{display:flex;align-items:center;gap:10px;padding:9px 14px;min-height:54px;border-top:.5px solid var(--line);color:inherit;text-decoration:none}.zn:first-child{border-top:0}.zn>span{flex:1;min-width:0}.zn b,.zn small{display:block;line-height:1.4;overflow-wrap:anywhere}.zn b{font-weight:600}.zn small{color:var(--mut);font-size:calc(12.5px*var(--z))}.zn>small{flex:none}a.zn:active{background:var(--fld)}
+.zn>em{flex:none;border-radius:20px;padding:3px 11px;font-size:calc(12px*var(--z));font-weight:600}.zn>.ed{flex:none;color:var(--a);font-size:calc(12.5px*var(--z));font-weight:600}
+main em.bad2{background:#fbd5da;color:#9c1327}.dark main em.bad2{background:#6b1423;color:#ffd9de}.mk{margin-top:9px!important}.mk em{margin:0}
+.bar{height:9px;border-radius:9px;background:var(--fld);overflow:hidden;margin-top:7px}.bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#46c98a,#1c7a45)}.dark .bar{background:#ffffff1f}
+.pad{padding:12px 14px}.h18{font-size:calc(18px*var(--z))}.gap{margin-top:12px}.two2{grid-template-columns:1fr 1fr;margin:0}
+.sc{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:7px}.sc label{position:relative;cursor:pointer}.sc input,.rm input{position:absolute;opacity:0;inset:0;margin:0}.sc span{display:grid;place-items:center;gap:5px;padding:13px 6px;border-radius:20px;background:var(--fld);font-size:calc(15px*var(--z));font-weight:700;box-shadow:0 0 0 .5px var(--edge);transition:background .2s,transform .35s var(--sp)}.sc svg{width:30px;height:30px;color:var(--c)}.sc input:checked+span{background:var(--c);color:#fff}.sc input:checked+span svg{color:#fff}.sc label:active span,.rm label:active span{transform:scale(.94)}
+.sc input:focus-visible+span,.rm input:focus-visible+span{outline:3px solid #2d7be0;outline-offset:2px}.sc.bad,.rm.bad{outline:2px solid var(--er);outline-offset:5px;border-radius:20px}
+.rm{display:grid;grid-template-columns:auto repeat(3,1fr);gap:7px;align-items:center;margin-top:7px}.rm b{padding-right:6px}.rm label{position:relative;cursor:pointer}.rm span{display:grid;place-items:center;height:44px;border-radius:14px;background:var(--fld);box-shadow:0 0 0 .5px var(--edge);font-weight:600;transition:background .2s,transform .35s var(--sp)}.rm input:checked+span{background:#b01e3c;color:#fff}
+.day2{--k:#6f6f78;overflow:hidden;background:color-mix(in srgb,var(--k) 13%,#fff);box-shadow:0 0 0 1px color-mix(in srgb,var(--k) 38%,#fff),0 8px 20px -12px var(--k)}.day2.f{--k:#c9253a}.day2.o{--k:#1c7a45}.day2 h2{padding:9px 14px;display:flex;justify-content:space-between;background:var(--k);color:#fff}.day2 .zn{border-color:color-mix(in srgb,var(--k) 24%,#fff)}.day2 h2+.zn{border-top:0}.day2 .zn b{font-size:calc(15.5px*var(--z))}.day2 .zn small{color:#4a3d43}
+.dark .day2{background:color-mix(in srgb,var(--k) 30%,#0c0c0e);box-shadow:0 0 0 1px color-mix(in srgb,var(--k) 60%,#0c0c0e)}.dark .day2 .zn{border-color:#ffffff1f}.dark .day2 .zn small{color:#e4d8dc}
+.code{display:flex;align-items:center;gap:8px;margin:8px 0 10px}.code output{flex:1;min-width:0;overflow-wrap:anywhere;font:700 21px/1.3 ui-monospace,Menlo,monospace;letter-spacing:2px}.eye{flex:none;width:44px;height:44px;border:0;border-radius:50%;background:var(--fld);display:grid;place-items:center;color:var(--a)}.eye svg{width:22px}#cd,.nc{letter-spacing:2px}.nc{margin-top:10px;text-align:center}
+.tabs[data-n="2"]{width:190px}.mini .tabs[data-n="2"]{width:130px}.tabs[data-n="2"] .br{grid-template-columns:1fr 1fr}
+/* ระบบนักเรียน: ใบตองสดใส โหมดสว่างอย่างเดียว */
+.stu{color-scheme:light;--red1:#2a610a;--red2:#44810f;--a:#2f640b;--line:#2f640b1f;--fld:#4682120f;--soft:#eef5d3;--lens:#f0dc3a57;--sheet:#fdfffa;--mut:#4c5647;--gl:240 246 232/calc(1 - .8*var(--cl))}
+.stu .hd{box-shadow:0 6px 18px #2a610a40}.stu .btn:not(.sec,.del){background:linear-gradient(#468212,#2f640b);box-shadow:inset 0 1px .5px #fff9,0 6px 14px -8px #2f640b}.stu .chips input:checked+span{background:#468212}.stu .nm{white-space:normal}.stu .nm small{color:#eaf6da}.stu .ava{background:linear-gradient(150deg,#fff3a8,#b5dc7a);color:#2a610a}.stu dialog::backdrop{background:#0d1a0673}.stu .news>em{background:#2f640b}
+.beta{display:inline-block;margin-left:7px;padding:1px 7px;border-radius:9px;background:#e8e8ec;color:#55555f;font-size:10px;font-weight:700;letter-spacing:.6px;line-height:1.5;vertical-align:2px;box-shadow:inset 0 1px 0 #fff,0 1px 3px #0003}
 @media (min-width:900px){#groups{grid-template-columns:1fr 1fr;gap:14px}.favs.none{grid-column:1/-1}}
 @media (max-height:480px){.lg .lgo{width:96px;height:96px}.lg h1{margin-top:8px}}
 @media (prefers-reduced-motion:reduce){*,:before,:after{animation:none!important;transition-duration:.01ms!important;transition-delay:0s!important}}
