@@ -34,12 +34,12 @@ export async function setCode(code, n) {
 }
 export async function setOpen(open, n) { const b = writeBatch(db); note(b, n); b.update(doc(db, SECRET, "student"), { open }); await b.commit(); }
 
-// เขตและผลตรวจ: ผลละ 1 เอกสารต่อเขตต่อวัน รหัสเอกสารคือ วันที่_เขต จึงส่งซ้ำไม่ได้
+// เขตและผลตรวจ: ผลละ 1 เอกสารต่อเขตต่อรอบ (am เช้า, pm เย็น) รหัสเอกสารคือ วันที่_เขต_รอบ จึงส่งซ้ำไม่ได้
 export const zones = async () => rows(await getDocs(collection(db, ZONES)));
 export async function saveZone(id, v, n) { const b = writeBatch(db); note(b, n); b.set(id ? doc(db, ZONES, id) : doc(collection(db, ZONES)), v); await b.commit(); }
 export async function dropZone(id, n) { const b = writeBatch(db); note(b, n); b.delete(doc(db, ZONES, id)); await b.commit(); }
-export const checks = async (from, to) => rows(await getDocs(query(collection(db, CHECKS), where("day", ">=", from), where("day", "<=", to)))).map(c => ({ ...c, ed: c.ed ? c.ed.toMillis() : 0 }));
-export const saveCheck = (day, z, v, old) => old ? updateDoc(doc(db, CHECKS, old.id), { ...v, ed: serverTimestamp() }) : setDoc(doc(db, CHECKS, day + "_" + z.id), { ...v, day, zone: z.id, name: z.name, rooms: z.rooms, at: serverTimestamp() });
+export const checks = async (from, to) => rows(await getDocs(query(collection(db, CHECKS), where("day", ">=", from), where("day", "<=", to)))).map(c => ({ ...c, r: c.r || "am", ed: c.ed ? c.ed.toMillis() : 0 }));
+export const saveCheck = (day, z, v, old, r) => old ? updateDoc(doc(db, CHECKS, old.id), { ...v, ed: serverTimestamp() }) : setDoc(doc(db, CHECKS, day + "_" + z.id + "_" + r), { ...v, r, day, zone: z.id, name: z.name, rooms: z.rooms, at: serverTimestamp() });
 export async function dropCheck(id, n) { const b = writeBatch(db); note(b, n); b.delete(doc(db, CHECKS, id)); await b.commit(); }
 export const stuPosts = async () => rows(await getDocs(query(collection(db, POSTS), where("to", "in", ["stu", "all"]))));
 

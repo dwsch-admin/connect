@@ -1,12 +1,12 @@
 import { DRAW } from "./glyphs.js?v=5";
-import { EN } from "./en.js?v=7";
+import { EN } from "./en.js?v=8";
 /* รัก D Connect: หน้ารวมระบบของโรงเรียนดงสว่างวิทยา */
 /* ภาษา: _("ข้อความไทย") คืนคำอังกฤษจาก en.js เมื่อเลือก English ถ้าไม่มีคำแปลใช้ไทย ชื่อที่คนกรอกใช้ช่อง en ของข้อมูลนั้น */
 const en = (() => { try { return localStorage.getItem("dwc-lang") === '"en"'; } catch { return false; } })(), LC = en ? "en-GB" : "th-TH";
 const _ = s => en && Object.prototype.hasOwnProperty.call(EN, s) ? EN[s] : s, tr = (a, b) => en ? b : a, called = x => en && x.en || x.name || "";
 const howMany = n => tr(n + " แอป", n + (n === 1 ? " app" : " apps"));
 document.documentElement.lang = tr("th", "en");
-const VERSION = "2026.12.26.6", NAME = _("รัก D Connect");
+const VERSION = "2026.12.26.7", NAME = _("รัก D Connect"), KIDNAME = _("รัก D Student");
 const GROUPS = [["กลุ่มบริหารวิชาการ", "#2f7be8"], ["กลุ่มบริหารงบประมาณ", "#1f9c74"], ["กลุ่มบริหารงานบุคคล", "#7a4fd6"], ["กลุ่มบริหารกิจการนักเรียน", "#e0467f"], ["กลุ่มบริหารทั่วไป", "#f0892b"]];
 const ROLES = ["ผอ.", "รองผอ.", "ครู", "ครูผู้ช่วย", "ครูอัตราจ้าง", "บุคลากร"];
 const COLORS = [["b", _("ฟ้า")], ["p", _("ชมพู")], ["g", _("เขียว")], ["o", _("ส้ม")], ["v", _("ม่วง")]];
@@ -44,7 +44,7 @@ const byOrder = l => [...l].sort((a, b) => (a.order || 0) - (b.order || 0) || a.
 /* ---------- ชิ้นส่วนหน้าจอ ---------- */
 const sv = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const BACK = sv('<path d="M15 5l-7 7 7 7"/>'), DOWN = sv('<path d="M5 9l7 7 7-7"/>'), TICK = sv('<path d="M4 12.500l5.500 5.500L20 7" stroke-width="3"/>');
-const brand = () => `<button type="button" class="lgo glass" data-top aria-label="${_("กลับขึ้นบนสุด")}"><img src="logo.png" alt=""></button><span class="nm"><b>${NAME}${state === "stu" ? tr(" นักเรียน", " Student") + '<span class="beta">BETA</span>' : ""}</b><small>${_("โรงเรียนดงสว่างวิทยา")}</small></span>`;
+const brand = () => `<button type="button" class="lgo glass" data-top aria-label="${_("กลับขึ้นบนสุด")}"><img src="logo.png" alt=""></button><span class="nm"><b>${state === "stu" ? KIDNAME + '<span class="beta">BETA</span>' : NAME}</b><small>${_("โรงเรียนดงสว่างวิทยา")}</small></span>`;
 const top = (t, back, more = "") => back ? `<header class="hd sub"><a class="rb glass" href="${back}" aria-label="${_("กลับ")}">${BACK}</a><h1>${t}</h1>${more}</header>` : `<header class="hd">${brand()}</header><h1 class="big">${t}</h1>`;
 let lastY = 0, lastHash = null; // เปลี่ยนหน้าเท่านั้นจึงค่อย ๆ ปรากฏ
 /* จำตำแหน่งที่เลื่อนไว้: กลับมาหน้าที่ผ่านมาแล้วอยู่ที่เดิม หน้าที่เปิดใหม่เริ่มจากบนสุด */
@@ -66,7 +66,7 @@ const setSize = () => { const z = load("size", 1); document.documentElement.styl
 setSize();
 const THEMES = [["light", _("สว่าง")], ["dark", _("มืด")], ["auto", _("ตามเครื่อง")]], night = matchMedia("(prefers-color-scheme:dark)");
 const setTheme = () => { const v = load("theme", "light"), kid = document.documentElement.classList.contains("stu"); document.documentElement.classList.toggle("dark", !kid && (v === "dark" || v === "auto" && night.matches)); document.querySelector("meta[name=theme-color]")?.setAttribute("content", kid ? "#2a610a" : document.documentElement.classList.contains("dark") ? "#4a0714" : "#6d0c1f"); };
-const setKid = v => { const c = document.documentElement.classList; if (c.contains("stu") !== v) { c.toggle("stu", v); setTheme(); } };
+const setKid = v => { const c = document.documentElement.classList; if (c.contains("stu") !== v) { c.toggle("stu", v); setTheme(); document.title = (v ? KIDNAME : NAME) + " " + _("โรงเรียนดงสว่างวิทยา"); document.querySelector("meta[name=apple-mobile-web-app-title]")?.setAttribute("content", v ? KIDNAME : NAME); } };
 setTheme(); night.addEventListener?.("change", setTheme);
 /* ความใสของกระจก 0 ทึบ ถึง 100 ใส และความเข้มของสีกลุ่มงานที่ตามกัน (l = โหมดสว่าง, d = โหมดมืด) */
 const setClear = v => { const c = Math.max(0, Math.min(100, Number.isFinite(+v) ? +v : 45)) / 100, st = document.documentElement.style; st.setProperty("--cl", c); [["l1", 48, 42], ["l2", 20, 18], ["l3", 24, 22], ["d1", 62, 52], ["d2", 25, 23], ["d3", 32, 29]].forEach(([k, a, b]) => st.setProperty("--" + k, (a - b * c).toFixed(1) + "%")); };
@@ -120,8 +120,9 @@ const hello = d => { const k = d.getHours() < 12 ? 0 : d.getHours() < 17 ? 1 : 2
 const nowText = d => { const z = n => String(n).padStart(2, "0"), h = z(d.getHours()), m = z(d.getMinutes()); return tr(`วัน${["อาทิตย์", "จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์"][d.getDay()]}ที่ ${d.getDate()} ${d.toLocaleDateString("th-TH", { month: "long" })} พ.ศ. ${d.getFullYear() + 543} <i>เวลา ${h}.${m} น.</i>`, `${d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" })} <i>· ${h}:${m}</i>`); };
 const setDay = () => { const c = $(".day"), d = new Date(); if (!c) return; c.style.setProperty("--d", DAYS[d.getDay()]); $("[data-hi]", c).textContent = hello(d); const s = $("small", c), x = nowText(d); if (s.dataset.x !== x) { s.dataset.x = x; s.innerHTML = x; } };
 /* ขึ้นวันใหม่ทั้งที่เปิดค้างไว้: วาดหน้าใหม่ ผลตรวจเขตกลับเป็นยังไม่ตรวจ */
-let dayNow = today();
-const newDay = () => { if (dayNow === today()) return; if (dirty() || document.querySelector("dialog")) return; dayNow = today(); if (on()) route(); };
+const nowTurn = () => thai(Date.now()).getUTCHours() < 12 ? "am" : "pm", slot = () => today() + nowTurn(); // ตรวจเขตวันละ 2 รอบ แบ่งที่เที่ยงวัน
+let dayNow = slot(), kidTurn = nowTurn(), tview = kidTurn;
+const newDay = () => { if (dayNow === slot()) return; if (dirty() || document.querySelector("dialog")) return; dayNow = slot(); kidTurn = tview = nowTurn(); if (on()) route(); };
 (function beat() { setTimeout(() => { setDay(); newDay(); beat(); }, 60050 - Date.now() % 60000); })();
 /* แตะการ์ดชื่อ: หัวใจเล็ก ๆ ลอยขึ้น ครั้งละ 1 ดวง */
 const LOVE = ["#ff4f86", "#e5304f", "#ff86b3", "#f5b82e"];
@@ -532,15 +533,18 @@ const FACE = { ok: ["สะอาด", "s-done", "#1c7a45", sv('<circle cx="12" 
 const mark = s => `<em class="${FACE[s][1]}">${_(FACE[s][0])}</em>`, cls = z => (z.rooms || []).map(r => tr("ม.", "M.") + r).join(", ") || _("ยังไม่กำหนดห้อง");
 const hm = ms => { const d = thai(ms), z = n => String(n).padStart(2, "0"); return tr(`${z(d.getUTCHours())}.${z(d.getUTCMinutes())} น.`, `${z(d.getUTCHours())}:${z(d.getUTCMinutes())}`); };
 const byRoom = l => [...l].sort((a, b) => (a.rooms?.[0] || "9").localeCompare(b.rooms?.[0] || "9") || a.name.localeCompare(b.name, "th"));
-const zones = async () => byRoom(await within(api.zones())), byZone = l => Object.fromEntries(l.map(c => [c.zone, c]));
-const inspect = async () => { const d = today(), [z, c] = await Promise.all([zones(), within(api.checks(d, d))]); return [z, byZone(c)]; };
-const prog = (z, c) => { const n = z.filter(x => c[x.id]).length; return `<div class="box pad"><b>${tr(`วันนี้ตรวจแล้ว ${n} จาก ${z.length} เขต`, `Checked today: ${n} of ${z.length}`)}</b><div class="bar"><i style="width:${z.length ? n / z.length * 100 : 0}%"></i></div></div>`; };
-const dayLine = () => nowText(new Date()).replace(/\s*<i>.*/, "");
+const zones = async () => byRoom(await within(api.zones())), byZone = (l, t) => Object.fromEntries(l.filter(c => c.r === t).map(c => [c.zone, c]));
+const inspect = async () => { const d = today(), [z, c] = await Promise.all([zones(), within(api.checks(d, d))]); return [z, byZone(c, "am"), byZone(c, "pm"), c]; };
+const TURN = { am: "รอบเช้า", pm: "รอบเย็น" }, both = async t => { const [z, a, p] = await inspect(); return [z, t === "am" ? a : p]; };
+const cut = id => { const [z, t] = id.split("_"); return [z, TURN[t] ? t : nowTurn()]; }; // หน้าของเขตใช้ลิงก์แบบ เขต_รอบ
+const turns = (l, now, no) => `<div class="seg two2 tn" style="grid-template-columns:repeat(${l.length},1fr)">${l.map(([k, n]) => `<button type="button" data-t="${k}" aria-pressed="${k === now}"${k === no ? " disabled" : ""}>${n}</button>`).join("")}</div>`;
+const prog = (z, c, t) => { const n = z.filter(x => c[x.id]).length; return `<div class="box pad"><b>${`${t} · ${tr(`ตรวจแล้ว ${n} จาก ${z.length} เขต`, `${n} of ${z.length} checked`)}`}</b><div class="bar"><i style="width:${z.length ? n / z.length * 100 : 0}%"></i></div></div>`; };
+const dayLine = d => new Date(d + "T12:00:00+07:00").toLocaleDateString(tr("th-TH", "en-GB"), { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
 /* นักเรียน */
 async function stuHome(live) {
-  if (!cache.posts) wait(NAME, "", "#/");
-  let posts; try { posts = await getPosts(); } catch (e) { if (live()) broken(NAME, "", "#/", e); return; }
+  if (!cache.posts) wait(KIDNAME, "", "#/");
+  let posts; try { posts = await getPosts(); } catch (e) { if (live()) broken(KIDNAME, "", "#/", e); return; }
   if (!live()) return; const p = current(posts)[0], soon = (n, c) => `<section class="box grp shut" style="--g:${c}"><div class="gh"><i style="background:${c}"></i>${n}<em>${_("เร็ว ๆ นี้")}</em></div></section>`;
   paint(`<header class="hd">${brand()}</header><main class="home"><div class="day">${face()}<span><b><span data-hi></span>${tr("", " Students")}</b><span class="pill">${_(COUNCIL)}</span><small></small></span></div>
 ${p ? `<a class="box news" href="#/news">${icon({ icon: "📣" }, 0, "s")}<span><b>${esc(p.title)}</b><small>${esc(p.body)}</small></span>${p.pin ? _("<em>ปักหมุด</em>") : fresh(p.at) ? _("<em>ใหม่</em>") : ""}</a>` : ""}
@@ -557,26 +561,29 @@ function stuMe() {
   $("#bye").onclick = async () => { if (await ask(`<h2>${_("ออกจากระบบ")}?</h2><p>${_("เข้าใหม่ต้องใส่รหัสอีกครั้ง")}</p>`, [[_("ออกจากระบบ"), "del"], [_("ยกเลิก"), "sec"]]) === 0) try { await within(api.leave()); history.replaceState(null, "", "#/"); } catch (e) { tell(`<p>${why(e)}</p>`); } };
 }
 async function zoneList(live) {
-  const T = _("รายงานการตรวจเขตพื้นที่"); wait(T, "#/"); let z, c; try { [z, c] = await inspect(); } catch (e) { if (live()) broken(T, "#/", "", e); return; }
-  if (!live()) return;
-  paint(top(T, "#/") + `<main>${z.length ? prog(z, c) + `<div class="box zl">${z.map(x => { const r = c[x.id]; return `<a class="zn" href="#/${r ? "seen" : "send"}/${esc(x.id)}"><span><b>${esc(x.name)}</b><small>${esc(cls(x))}${r ? " · " + hm(r.ed || r.at) : ""}</small></span>${r ? mark(r.s) : `<em class="s-wait">${_("ยังไม่ตรวจ")}</em>`}</a>`; }).join("")}</div>` : `<p class="mut mid">${_("ยังไม่มีเขต ให้ครูเพิ่มเขตก่อน")}</p>`}</main>`); settle();
+  const T = _("รายงานการตรวจเขตพื้นที่"); wait(T, "#/"); if (nowTurn() === "am") kidTurn = "am"; let z, c; try { [z, c] = await both(kidTurn); } catch (e) { if (live()) broken(T, "#/", "", e); return; }
+  if (!live()) return; const early = nowTurn() === "am";
+  paint(top(T, "#/") + `<main>${z.length ? turns(Object.entries(TURN).map(([k, n]) => [k, _(n)]), kidTurn, early && "pm") + (early ? `<p class="mut mid">${_("รอบเย็นเปิดให้ส่งหลังเที่ยง")}</p>` : "") + prog(z, c, _(TURN[kidTurn])) + `<div class="box zl">${z.map(x => { const r = c[x.id]; return `<a class="zn" href="#/${r ? "seen" : "send"}/${esc(x.id)}_${kidTurn}"><span><b>${esc(x.name)}</b><small>${esc(cls(x))}${r ? " · " + hm(r.ed || r.at) : ""}</small></span>${r ? mark(r.s) : `<em class="s-wait">${_("ยังไม่ตรวจ")}</em>`}</a>`; }).join("")}</div>` : `<p class="mut mid">${_("ยังไม่มีเขต ให้ครูเพิ่มเขตก่อน")}</p>`}</main>`); settle();
+  $app.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { kidTurn = b.dataset.t; route(); });
 }
-async function zoneSeen(live, id) {
-  const T = _("ผลตรวจ"), kid = state === "stu", back = kid ? "#/zones" : "#/zone"; wait(T, back); let z, c; try { [z, c] = await inspect(); } catch (e) { if (live()) broken(T, back, "", e); return; }
+async function zoneSeen(live, key) {
+  const [id, t] = cut(key);
+  const T = _("ผลตรวจ"), kid = state === "stu", back = kid ? "#/zones" : "#/zone"; wait(T, back); let z, c; try { [z, c] = await both(t); } catch (e) { if (live()) broken(T, back, "", e); return; }
   if (!live()) return; const x = z.find(a => a.id === id), r = c[id]; if (!x || !r) return go(back);
-  paint(top(T, back) + `<main><div class="box post"><h2>${esc(x.name)}</h2><small>${_("ผู้รับผิดชอบ ")}${esc(cls(x))}</small><p class="mk">${mark(r.s)}</p><p>${esc(r.t || _("ไม่มีหมายเหตุ"))}</p><small>${_(COUNCIL)} · ${hm(r.at)}${r.ed ? _(" · แก้ไขล่าสุด ") + hm(r.ed) : ""}</small></div><p class="err" id="err" role="alert"></p>${kid ? `<a class="btn" href="#/send/${esc(id)}">${_("แก้ไข")}</a><p class="mut mid">${_("แก้ไขได้ภายในวันนี้")}</p>` : `<button type="button" class="btn del" id="undo">${_("ยกเลิกผลนี้")}</button><p class="mut mid">${_("เขตนี้จะกลับเป็น “ยังไม่ตรวจ” ให้ส่งใหม่ได้")}</p>`}</main>`);
-  if ($("#undo")) $("#undo").onclick = async e => { const b = e.currentTarget; if (await ask(`<h2>${_("ยกเลิกผลนี้")}?</h2><p>${_("นักเรียนต้องตรวจเขตนี้ใหม่")}</p>`, [[_("ยกเลิกผล"), "del"], [_("ไม่ยกเลิก"), "sec"]]) === 0 && await act(b, () => api.dropCheck(r.id, did(`ยกเลิกผลตรวจ ${x.name} (${FACE[r.s][0]})`)))) { saved(_("ยกเลิกผลแล้ว")); if (live()) go(back); } };
+  paint(top(T, back) + `<main><div class="box post"><h2>${esc(x.name)}</h2><small>${_("ผู้รับผิดชอบ ")}${esc(cls(x))}</small><p class="mk">${_(TURN[t])} ${mark(r.s)}</p><p>${esc(r.t || _("ไม่มีหมายเหตุ"))}</p><small>${_(COUNCIL)} · ${hm(r.at)}${r.ed ? _(" · แก้ไขล่าสุด ") + hm(r.ed) : ""}</small></div><p class="err" id="err" role="alert"></p>${kid ? `<a class="btn" href="#/send/${esc(key)}">${_("แก้ไข")}</a><p class="mut mid">${_("แก้ไขได้ภายในวันนี้")}</p>` : `<button type="button" class="btn del" id="undo">${_("ยกเลิกผลนี้")}</button><p class="mut mid">${_("เขตนี้จะกลับเป็น “ยังไม่ตรวจ” ให้ส่งใหม่ได้")}</p>`}</main>`);
+  if ($("#undo")) $("#undo").onclick = async e => { const b = e.currentTarget; if (await ask(`<h2>${_("ยกเลิกผลนี้")}?</h2><p>${_("นักเรียนต้องตรวจเขตนี้ใหม่")}</p>`, [[_("ยกเลิกผล"), "del"], [_("ไม่ยกเลิก"), "sec"]]) === 0 && await act(b, () => api.dropCheck(r.id, did(`ยกเลิกผลตรวจ ${x.name} ${TURN[t]} (${FACE[r.s][0]})`)))) { saved(_("ยกเลิกผลแล้ว")); if (live()) go(back); } };
 }
-async function zoneSend(live, id) {
-  wait(_("ส่งผลตรวจ"), "#/zones"); let z, c; try { [z, c] = await inspect(); } catch (e) { if (live()) broken(_("ส่งผลตรวจ"), "#/zones", "", e); return; }
+async function zoneSend(live, key) {
+  const [id, t] = cut(key); if (t === "pm" && nowTurn() === "am") return go("#/zones");
+  wait(_("ส่งผลตรวจ"), "#/zones"); let z, c; try { [z, c] = await both(t); } catch (e) { if (live()) broken(_("ส่งผลตรวจ"), "#/zones", "", e); return; }
   if (!live()) return; const x = z.find(a => a.id === id), old = c[id], day = today(); if (!x) return go("#/zones");
-  paint(top(old ? _("แก้ไขผลตรวจ") : _("ส่งผลตรวจ"), "#/zones") + `<main><div class="box pad"><h2>${esc(x.name)}</h2><p class="mut">${_("ผู้รับผิดชอบ ")}${esc(cls(x))}</p></div><div class="fld">${_("ผลการตรวจ")}<div class="sc" role="radiogroup" aria-label="${_("ผลการตรวจ")}">${Object.entries(FACE).map(([k, f]) => `<label style="--c:${f[2]}"><input type="radio" name="s" value="${k}"${old?.s === k ? " checked" : ""}><span>${f[3]}${_(f[0])}</span></label>`).join("")}</div></div><label>${_("หมายเหตุ (ไม่บังคับ)")}<textarea id="note" rows="3" maxlength="300" placeholder="${_("เช่น มีขยะข้างบันได")}">${esc(old?.t || "")}</textarea></label><p class="err" id="err" role="alert"></p><button type="button" class="btn" id="save">${old ? _("บันทึกการแก้ไข") : _("ส่งผลตรวจ")}</button>${old ? "" : `<p class="mut mid">${_("กดผิดแก้ไขได้ภายในวันนี้")}</p>`}</main>`); watch($("main"));
+  paint(top(old ? _("แก้ไขผลตรวจ") : _("ส่งผลตรวจ"), "#/zones") + `<main><div class="box pad"><h2>${esc(x.name)} · ${_(TURN[t])}</h2><p class="mut">${_("ผู้รับผิดชอบ ")}${esc(cls(x))}</p></div><div class="fld">${_("ผลการตรวจ")}<div class="sc" role="radiogroup" aria-label="${_("ผลการตรวจ")}">${Object.entries(FACE).map(([k, f]) => `<label style="--c:${f[2]}"><input type="radio" name="s" value="${k}"${old?.s === k ? " checked" : ""}><span>${f[3]}${_(f[0])}</span></label>`).join("")}</div></div><label>${_("หมายเหตุ (ไม่บังคับ)")}<textarea id="note" rows="3" maxlength="300" placeholder="${_("เช่น มีขยะข้างบันได")}">${esc(old?.t || "")}</textarea></label><p class="err" id="err" role="alert"></p><button type="button" class="btn" id="save">${old ? _("บันทึกการแก้ไข") : _("ส่งผลตรวจ")}</button>${old ? "" : `<p class="mut mid">${_("กดผิดแก้ไขได้ภายในวันนี้")}</p>`}</main>`); watch($("main"));
   $("#save").onclick = async e => {
-    const b = e.currentTarget, s = $("[name=s]:checked")?.value, t = val("note"); if (!s) return flaw($(".sc"), _("เลือกผลการตรวจ"));
-    if (await ask(`<h2>${old ? _("บันทึกการแก้ไข?") : _("ส่งผลตรวจ?")}</h2><p>${esc(x.name)}: ${_(FACE[s][0])}</p>`, [[old ? _("บันทึก") : _("ส่งเลย")], [_("กลับไปแก้"), "sec"]]) !== 0) return;
+    const b = e.currentTarget, s = $("[name=s]:checked")?.value, note = val("note"); if (!s) return flaw($(".sc"), _("เลือกผลการตรวจ"));
+    if (await ask(`<h2>${old ? _("บันทึกการแก้ไข?") : _("ส่งผลตรวจ?")}</h2><p>${esc(x.name)} · ${_(TURN[t])}: ${_(FACE[s][0])}</p>`, [[old ? _("บันทึก") : _("ส่งเลย")], [_("กลับไปแก้"), "sec"]]) !== 0) return;
     if (today() !== day) { form = null; return route(); }
-    let gone = false; const ok = await act(b, async () => { try { await api.saveCheck(day, x, { s, t }, old); } catch (er) { if (!old && denied(er) && (await api.checks(day, day)).some(k => k.zone === id)) gone = true; else throw er; } });
-    if (gone) { form = null; await tell(`<h2>${_("เขตนี้มีคนส่งผลแล้ว")}</h2><p>${_("เปิดดูผลเดิมได้ ถ้าไม่ถูกต้องให้กดแก้ไข")}</p>`); if (live()) go("#/seen/" + id); return; }
+    let gone = false; const ok = await act(b, async () => { try { await api.saveCheck(day, x, { s, t: note }, old, t); } catch (er) { if (!old && denied(er) && (await api.checks(day, day)).some(k => k.zone === id && k.r === t)) gone = true; else throw er; } });
+    if (gone) { form = null; await tell(`<h2>${_("เขตนี้มีคนส่งผลแล้ว")}</h2><p>${_("เปิดดูผลเดิมได้ ถ้าไม่ถูกต้องให้กดแก้ไข")}</p>`); if (live()) go("#/seen/" + key); return; }
     if (ok) { saved(old ? _("บันทึกแล้ว") : _("ส่งแล้ว")); if (live()) go("#/zones"); }
   };
 }
@@ -591,29 +598,40 @@ async function history_(from) { // ผลตั้งแต่ from ถึงเ
 }
 const tally = (z, l) => z.map(x => { const k = l.filter(c => c.zone === x.id); return { ...x, d: k.length, v: k.filter(c => c.s === "ok").length }; }).sort((a, b) => (b.d ? b.v / b.d : -1) - (a.d ? a.v / a.d : -1));
 async function result(live) {
-  const T = called(ZONEAPP); wait(T, "#/"); let z, c; try { [z, c] = await inspect(); } catch (e) { if (live()) broken(T, "#/", "", e); return; }
+  const T = called(ZONEAPP); wait(T, "#/"); let z, am, pm, now; try { [z, am, pm, now] = await inspect(); } catch (e) { if (live()) broken(T, "#/", "", e); return; }
   if (!live()) return; if (!z.length) return paint(top(T, "#/") + `<main><p class="mut mid">${_("ยังไม่มีเขต")}</p>${me.admin ? `<a class="btn" href="#/zones">${_("เพิ่มเขต")}</a>` : ""}</main>`);
-  const row = x => { const r = c[x.id], b = `<span><b>${esc(cls(x))} · ${esc(x.name)}</b>${r ? `${r.t ? `<small>${esc(r.t)}</small>` : ""}<small>${_(COUNCIL)} · ${hm(r.at)}${r.ed ? _(" · แก้ไข ") + hm(r.ed) : ""}</small>` : ""}</span>`; return r && me.admin ? `<a class="zn" href="#/seen/${esc(x.id)}">${b}</a>` : `<div class="zn">${b}</div>`; };
+  let c = {};
+  const row = x => { const r = c[x.id], b = `<span><b>${esc(cls(x))} · ${esc(x.name)}</b>${r ? `${r.t ? `<small>${esc(r.t)}</small>` : ""}<small>${_(COUNCIL)} · ${hm(r.at)}${r.ed ? _(" · แก้ไข ") + hm(r.ed) : ""}</small>` : ""}</span>`; return r && me.admin && tview !== "old" ? `<a class="zn" href="#/seen/${esc(x.id)}_${tview}">${b}</a>` : `<div class="zn">${b}</div>`; };
   const part = (t, k, f) => { const l = z.filter(f); return l.length ? `<div class="box day2 ${k}"><h2>${t}<span>${tr(l.length + " เขต", l.length)}</span></h2>${l.map(row).join("")}</div>` : ""; };
-  paint(top(T, "#/") + `<main><div><h2 class="h18">${_("วันนี้")}</h2><p class="mut">${dayLine()}</p></div>${prog(z, c)}${part(_("ควรปรับปรุง"), "f", x => c[x.id]?.s === "fix")}${part(_("สะอาด"), "o", x => c[x.id]?.s === "ok")}${part(_("ยังไม่ตรวจ"), "w", x => !c[x.id])}
+  paint(top(T, "#/") + `<main>${turns([["old", _("เย็นวันก่อน")], ["am", _("เช้าวันนี้")], ["pm", _("เย็นวันนี้")]], tview)}<div id="day" class="stk"></div>
 <h2 class="h18 gap">${_("สรุปย้อนหลัง")}</h2><div class="seg two2"><button type="button" data-w="">${_("สัปดาห์นี้")}</button><button type="button" data-w="1">${_("เดือนนี้")}</button></div><div class="box zl" id="sum" aria-live="polite"></div><p class="err" id="err" role="alert"></p><button type="button" class="btn" id="xls">${_("ดาวน์โหลดเป็น Excel")}</button><p class="mut mid">${_("ในไฟล์มี วันนี้ สัปดาห์นี้ เดือนนี้ และรายละเอียดทุกครั้ง")}</p></main>`);
-  const now = Object.values(c), show = async () => {
+  const daily = async () => {
+    const v = tview, box = $("#day"); $app.querySelectorAll("[data-t]").forEach(b => b.setAttribute("aria-pressed", b.dataset.t === v)); let d = today();
+    if (v === "old") { // รอบเย็นล่าสุดก่อนวันนี้ ย้อนได้ 7 วัน เผื่อวันหยุดยาว
+      box.innerHTML = `<p class="mut mid">${_("กำลังโหลด…")}</p>`; let l; try { l = (await history_(shift(d, -7))).filter(k => k.r === "pm"); } catch (e) { console.warn(e); if (live() && v === tview) box.innerHTML = `<p class="err mid">${why(e)}</p>`; return; }
+      if (!live() || v !== tview) return; if (!l.length) { box.innerHTML = `<p class="mut mid">${_("ยังไม่มีผลรอบเย็นของวันก่อน")}</p>`; return; }
+      d = l.map(k => k.day).sort().pop(); c = byZone(l.filter(k => k.day === d), "pm");
+    } else c = v === "am" ? am : pm;
+    box.innerHTML = `<div><h2 class="h18">${_(TURN[v === "am" ? "am" : "pm"])}</h2><p class="mut">${dayLine(d)}</p></div>${prog(z, c, _(TURN[v === "am" ? "am" : "pm"]))}${part(_("ควรปรับปรุง"), "f", x => c[x.id]?.s === "fix")}${part(_("สะอาด"), "o", x => c[x.id]?.s === "ok")}${part(_("ยังไม่ตรวจ"), "w", x => !c[x.id])}`; settle();
+  };
+  $app.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { tview = b.dataset.t; daily(); }); daily();
+  const show = async () => {
     const m = monthly, box = $("#sum"); $app.querySelectorAll("[data-w]").forEach(b => b.setAttribute("aria-pressed", !!b.dataset.w === m)); if (!box.innerHTML) box.innerHTML = `<p class="mut mid">${_("กำลังโหลด…")}</p>`;
     let l; try { l = [...await history_(since(m)), ...now]; } catch (e) { console.warn(e); if (live() && m === monthly) box.innerHTML = `<p class="err mid">${why(e)}</p>`; return; }
-    if (live() && m === monthly) { box.innerHTML = tally(z, l).map(x => `<div class="zn"><span><b>${esc(cls(x))}</b><small>${esc(x.name)}</small><div class="bar"><i style="width:${x.d ? x.v / x.d * 100 : 0}%"></i></div></span><small>${x.d ? tr(`สะอาด ${x.v} จาก ${x.d} วัน`, `Clean ${x.v} of ${x.d} days`) : _("ยังไม่มีผล")}</small></div>`).join(""); settle(); }
+    if (live() && m === monthly) { box.innerHTML = tally(z, l).map(x => `<div class="zn"><span><b>${esc(cls(x))}</b><small>${esc(x.name)}</small><div class="bar"><i style="width:${x.d ? x.v / x.d * 100 : 0}%"></i></div></span><small>${x.d ? tr(`สะอาด ${x.v} จาก ${x.d} ครั้ง`, `Clean ${x.v} of ${x.d} checks`) : _("ยังไม่มีผล")}</small></div>`).join(""); settle(); }
   };
   $app.querySelectorAll("[data-w]").forEach(b => b.onclick = () => { monthly = !!b.dataset.w; spots[location.hash] = scrollY; show(); }); show();
   $("#xls").onclick = async e => {
     const b = e.currentTarget; let f; const M = since(true), W = since(false);
-    if (!await act(b, async () => { const [{ xlsx }, l] = await Promise.all([import("./xlsx.js?v=1"), history_(M < W ? M : W)]); f = xlsx(book(z, c, [...l, ...now], M, W)); })) return; b.disabled = false;
+    if (!await act(b, async () => { const [{ xlsx }, l] = await Promise.all([import("./xlsx.js?v=1"), history_(M < W ? M : W)]); f = xlsx(book(z, { am, pm }, [...l, ...now], M, W)); })) return; b.disabled = false;
     const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(f), download: `${ZONEAPP.name}-${today()}.xlsx` }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4); saved(_("สร้างไฟล์ Excel แล้ว"));
   };
 }
 function book(z, c, l, M, W) { // เนื้อหาไฟล์ Excel เป็นภาษาไทยเสมอ
   const rm = x => (x.rooms || []).map(r => "ม." + r).join(", "), at = ms => { const d = thai(ms), p = n => String(n).padStart(2, "0"); return p(d.getUTCHours()) + "." + p(d.getUTCMinutes()); }, th = d => new Date(d + "T12:00:00+07:00").toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "numeric" });
-  const tab = (name, from) => ({ name, widths: [7, 28, 18, 14, 18, 14], rows: [["ลำดับ", "เขต", "ผู้รับผิดชอบ", "สะอาด (วัน)", "ควรปรับปรุง (วัน)", "ตรวจทั้งหมด"], ...tally(z, l.filter(k => k.day >= from)).map((x, i) => [i + 1, x.name, rm(x), x.v, x.d - x.v, x.d])] });
-  return [{ name: "วันนี้", widths: [28, 18, 16, 34, 10], rows: [["เขต", "ผู้รับผิดชอบ", "ผล", "หมายเหตุ", "เวลา"], ...z.map(x => { const r = c[x.id]; return [x.name, rm(x), r ? FACE[r.s][0] : "ยังไม่ตรวจ", r?.t || "", r ? at(r.at) : ""]; })] }, tab("สัปดาห์นี้", W), tab("เดือนนี้", M),
-    { name: "รายละเอียด", widths: [16, 28, 18, 16, 34, 10], rows: [["วันที่", "เขต", "ผู้รับผิดชอบ", "ผล", "หมายเหตุ", "เวลา"], ...[...l].sort((a, b) => b.day.localeCompare(a.day) || a.at - b.at).map(k => [th(k.day), k.name, rm(k), FACE[k.s][0], k.t || "", at(k.at)])] }];
+  const tab = (name, from) => ({ name, widths: [7, 28, 18, 14, 20, 20], rows: [["ลำดับ", "เขต", "ผู้รับผิดชอบ", "สะอาด (ครั้ง)", "ควรปรับปรุง (ครั้ง)", "ตรวจทั้งหมด (ครั้ง)"], ...tally(z, l.filter(k => k.day >= from)).map((x, i) => [i + 1, x.name, rm(x), x.v, x.d - x.v, x.d])] });
+  return [{ name: "วันนี้", widths: [12, 28, 18, 16, 34, 10], rows: [["รอบ", "เขต", "ผู้รับผิดชอบ", "ผล", "หมายเหตุ", "เวลา"], ...["am", "pm"].flatMap(t => z.map(x => { const r = c[t][x.id]; return [TURN[t], x.name, rm(x), r ? FACE[r.s][0] : "ยังไม่ตรวจ", r?.t || "", r ? at(r.at) : ""]; }))] }, tab("สัปดาห์นี้", W), tab("เดือนนี้", M),
+    { name: "รายละเอียด", widths: [16, 12, 28, 18, 16, 34, 10], rows: [["วันที่", "รอบ", "เขต", "ผู้รับผิดชอบ", "ผล", "หมายเหตุ", "เวลา"], ...[...l].sort((a, b) => b.day.localeCompare(a.day) || a.at - b.at).map(k => [th(k.day), TURN[k.r], k.name, rm(k), FACE[k.s][0], k.t || "", at(k.at)])] }];
 }
 
 /* แอดมิน: รหัสนักเรียนและรายชื่อเขต */
@@ -656,7 +674,7 @@ function codePage() {
 
 /* ---------- เข้าสู่ระบบ ---------- */
 const G = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23 12.300c0-.8-.1-1.500-.2-2.300H12v4.500h6.200a5.300 5.300 0 0 1-2.300 3.500v2.900h3.700c2.200-2 3.400-5 3.400-8.600z"/><path fill="#34A853" d="M12 23.500c3.100 0 5.700-1 7.600-2.800l-3.700-2.900c-1 .7-2.300 1.100-3.900 1.100-3 0-5.500-2-6.400-4.700H1.800v3a11.500 11.500 0 0 0 10.200 6.300z"/><path fill="#FBBC05" d="M5.600 14.200a6.900 6.900 0 0 1 0-4.400v-3H1.800a11.500 11.500 0 0 0 0 10.400z"/><path fill="#EA4335" d="M12 5.100c1.700 0 3.200.6 4.400 1.700l3.300-3.300A11.500 11.500 0 0 0 1.800 6.800l3.800 3C6.500 7.100 9 5.100 12 5.100z"/></svg>';
-const card = html => { lastHash = null; paint(`<main class="gate"><div class="lg"><span class="lgo glass"><img src="logo.png" alt="${_("ตราโรงเรียนดงสว่างวิทยา")}"></span><h1>${NAME}</h1><p>${_("โรงเรียนดงสว่างวิทยา")}</p></div><div class="login">${html}</div></main>`); };
+const card = html => { lastHash = null; paint(`<main class="gate"><div class="lg"><span class="lgo glass"><img src="logo.png" alt="${_("ตราโรงเรียนดงสว่างวิทยา")}"></span><h1>${state === "shut" ? KIDNAME : NAME}</h1><p>${_("โรงเรียนดงสว่างวิทยา")}</p></div><div class="login">${html}</div></main>`); };
 function gate() {
   const code = state === "out" && location.hash === "#/student"; setKid(code || state === "shut"); if (code) return codePage();
   if (state === "shut") { card(`<h2>${_("รหัสนี้ใช้ไม่ได้แล้ว")}</h2><p>${_("ครูอาจเปลี่ยนรหัส หรือปิดการเข้าใช้ชั่วคราว")}</p><button type="button" class="btn" id="other">${_("ใส่รหัสใหม่")}</button><button type="button" class="btn sec" id="again">${_("ลองใหม่")}</button>`); $("#other").onclick = async () => { try { history.replaceState(null, "", "#/student"); await within(api.leave()); } catch (e) { tell(`<p>${why(e)}</p>`); } }; $("#again").onclick = () => enter(user); return; }
@@ -690,7 +708,7 @@ async function enter(u) {
 let listening = false;
 async function start() {
   state = "load"; route();
-  try { api = window.CONNECT_API || await within(import("./firebase.js?v=6")); if (!listening) { listening = true; api.onUser(enter); } }
+  try { api = window.CONNECT_API || await within(import("./firebase.js?v=7")); if (!listening) { listening = true; api.onUser(enter); } }
   catch (e) { console.warn(e); state = "fail"; problem = _("เชื่อมต่อระบบไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่"); route(); }
 }
 

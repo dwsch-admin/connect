@@ -388,5 +388,13 @@ export const EN = {
   "นักเรียน": "Students",
   "ทั้งหมด": "Everyone",
   "ใช้งานไม่ได้": "Not working",
-  "ข้อมูลเขตไม่ถูกต้อง": "Wrong zone information"
+  "ข้อมูลเขตไม่ถูกต้อง": "Wrong zone information",
+  "รัก D Student": "Ruk-D Student",
+  "รอบเช้า": "Morning",
+  "รอบเย็น": "Evening",
+  "เย็นวันก่อน": "Last evening",
+  "เช้าวันนี้": "This morning",
+  "เย็นวันนี้": "This evening",
+  "รอบเย็นเปิดให้ส่งหลังเที่ยง": "The evening round opens after noon",
+  "ยังไม่มีผลรอบเย็นของวันก่อน": "No evening results from earlier days"
 };
