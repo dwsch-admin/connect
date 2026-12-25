@@ -6,7 +6,7 @@ const en = (() => { try { return localStorage.getItem("dwc-lang") === '"en"'; } 
 const _ = s => en && Object.prototype.hasOwnProperty.call(EN, s) ? EN[s] : s, tr = (a, b) => en ? b : a, called = x => en && x.en || x.name || "";
 const howMany = n => tr(n + " ระบบ", n + (n === 1 ? " app" : " apps"));
 document.documentElement.lang = tr("th", "en");
-const VERSION = "2026.12.26.2", NAME = _("รัก D Connect");
+const VERSION = "2026.12.26.3", NAME = _("รัก D Connect");
 const GROUPS = [["กลุ่มบริหารวิชาการ", "#2f7be8"], ["กลุ่มบริหารงบประมาณ", "#1f9c74"], ["กลุ่มบริหารงานบุคคล", "#7a4fd6"], ["กลุ่มบริหารกิจการนักเรียน", "#e0467f"], ["กลุ่มบริหารทั่วไป", "#f0892b"]];
 const ROLES = ["ผอ.", "รองผอ.", "ครู", "ครูผู้ช่วย", "ครูอัตราจ้าง", "บุคลากร"];
 const COLORS = [["b", _("ฟ้า")], ["p", _("ชมพู")], ["g", _("เขียว")], ["o", _("ส้ม")], ["v", _("ม่วง")]];
@@ -61,12 +61,13 @@ const setClear = v => { const c = Math.max(0, Math.min(100, Number.isFinite(+v) 
 setClear(load("clear", 45));
 /* iPhone ที่เปิดเต็มจอแต่แจ้งระยะนาฬิกาเป็น 0: เว้นพื้นที่ notch เองเสมอ ไม่ว่าจอที่แจ้งมาจะสูงเท่าไร */
 let screenInfo = "";
+const cap = document.createElement("div"); cap.id = "cap"; document.body.prepend(cap);
 const notch = document.createElement("div"); notch.style.cssText = "position:fixed;visibility:hidden;pointer-events:none;width:0;height:env(safe-area-inset-top,0px)"; document.body.append(notch);
 const setNotch = () => {
   const h = Math.max(screen.width, screen.height), w = Math.min(screen.width, screen.height), env = notch.offsetHeight, full = innerHeight > h - 20;
   const phone = "standalone" in navigator && w < 500, app = navigator.standalone === true || matchMedia("(display-mode:standalone),(display-mode:fullscreen)").matches;
   const bad = phone && innerHeight > innerWidth && env < 20 && (app || full), r = document.documentElement;
-  r.classList.toggle("nost", bad && !full);
+  r.classList.toggle("nost", bad && !full); r.classList.toggle("webapp", phone && app);
   bad ? r.style.setProperty("--st", (h < 800 ? 20 : [812, 844, 896, 926].includes(h) ? 50 : h === 852 || h === 932 ? 59 : h === 912 ? 68 : 62) + "px") : r.style.removeProperty("--st");
   screenInfo = phone ? ` · ${h}/${innerHeight}/${env}/${app ? 1 : 0}` : "";
 };
