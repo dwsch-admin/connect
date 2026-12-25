@@ -1,6 +1,7 @@
-/* DW Connect: หน้ารวมระบบของโรงเรียนดงสว่างวิทยา */
-const VERSION = "2026.12.25";
-const GROUPS = [["กลุ่มบริหารวิชาการ", "#dceafd", "#1f449c"], ["กลุ่มบริหารงบประมาณ", "#dcf9e4", "#1c6238"], ["กลุ่มบริหารงานบุคคล", "#ece7fe", "#5a26a8"], ["กลุ่มบริหารกิจการนักเรียน", "#fce5ef", "#98174f"], ["กลุ่มบริหารทั่วไป", "#ffecd4", "#95380f"]];
+import { DRAW } from "./glyphs.js?v=1";
+/* รัก D connect: หน้ารวมระบบของโรงเรียนดงสว่างวิทยา */
+const VERSION = "2026.12.25.2", NAME = "รัก D connect";
+const GROUPS = [["กลุ่มบริหารวิชาการ", "#2f7be8"], ["กลุ่มบริหารงบประมาณ", "#1f9c74"], ["กลุ่มบริหารงานบุคคล", "#7a4fd6"], ["กลุ่มบริหารกิจการนักเรียน", "#e0467f"], ["กลุ่มบริหารทั่วไป", "#f0892b"]];
 const ROLES = ["ผอ.", "รองผอ.", "ครู", "ครูผู้ช่วย", "ครูอัตราจ้าง", "บุคลากร"];
 const COLORS = [["b", "ฟ้า"], ["p", "ชมพู"], ["g", "เขียว"], ["o", "ส้ม"], ["v", "ม่วง"]];
 /* รูปไอคอน Fluent Emoji ของ Microsoft (สัญญาอนุญาตอยู่ใน icons/LICENSE.txt) ฐานข้อมูลเก็บเป็นอิโมจิ แล้วแสดงเป็นรูปตามตารางนี้ */
@@ -34,10 +35,12 @@ const go = h => { if (location.hash === h) route(); else location.hash = h; };
 const byOrder = l => [...l].sort((a, b) => (a.order || 0) - (b.order || 0) || a.name.localeCompare(b.name, "th"));
 
 /* ---------- ชิ้นส่วนหน้าจอ ---------- */
-const bar = on => `<nav class="tabs" aria-label="เมนูหลัก">${[["#/", "🏠", "หน้าหลัก"], ["check", "✅", "เช็คชื่อ"], ["#/news", "📣", "ประกาศ"], ["#/me", "🪪", "บัญชี"]].map(([h, i, t]) => h === "check" ? `<button type="button" data-check><i aria-hidden="true">${pic(i)}</i>${t}</button>` : `<a href="${h}"${h === on ? ' class="on" aria-current="page"' : ""}><i aria-hidden="true">${pic(i)}</i>${t}</a>`).join("")}</nav>`;
-const top = (t, back) => `<header class="top"><img src="logo.png" alt=""><h1>${t}<small>โรงเรียนดงสว่างวิทยา</small></h1>${back ? `<a class="back" href="${back}">กลับ</a>` : ""}</header>`;
+const sv = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const BACK = sv('<path d="M15 5l-7 7 7 7"/>'), DOWN = sv('<path d="M5 9l7 7 7-7"/>'), TICK = sv('<path d="M4 12.500l5.500 5.500L20 7" stroke-width="3"/>');
+const brand = `<button type="button" class="lgo glass" data-top aria-label="กลับขึ้นบนสุด"><img src="logo.png" alt=""></button><span class="nm"><b>${NAME}</b><small>โรงเรียนดงสว่างวิทยา</small></span>`;
+const top = (t, back, more = "") => back ? `<header class="hd sub"><a class="rb glass" href="${back}" aria-label="กลับ">${BACK}</a><h1>${t}</h1>${more}</header>` : `<header class="hd">${brand}</header><h1 class="big">${t}</h1>`;
 let lastHash = null; // เปลี่ยนหน้าเท่านั้นจึงค่อย ๆ ปรากฏ
-const paint = (html, tab) => { $app.innerHTML = html + (tab ? bar(tab) : ""); if (state === "in" && lastHash !== location.hash) { lastHash = location.hash; $("main")?.classList.add("in"); } showBadges(); scrollTo(0, 0); };
+const paint = (html, tab) => { $app.innerHTML = html; setTab(tab); shrink(); if (state === "in" && lastHash !== location.hash) { lastHash = location.hash; const m = $("main"); m?.classList.add("in"); setTimeout(() => m?.classList.remove("in"), 800); } showBadges(); scrollTo(0, 0); };
 /* ค่าที่ครูแต่ละคนตั้งไว้ในเครื่องนี้ */
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem("dwc-" + k)) ?? d; } catch { return d; } };
 const keep = (k, v) => { try { localStorage.setItem("dwc-" + k, JSON.stringify(v)); } catch { } };
@@ -45,7 +48,7 @@ const SIZES = [[1, "ปกติ"], [1.15, "ใหญ่"], [1.3, "ใหญ่�
 const setSize = () => { const z = load("size", 1); document.documentElement.style.setProperty("--z", SIZES.some(s => s[0] === z) ? z : 1); };
 setSize();
 const THEMES = [["light", "สว่าง"], ["dark", "มืด"], ["auto", "ตามเครื่อง"]], night = matchMedia("(prefers-color-scheme:dark)");
-const setTheme = () => { const v = load("theme", "light"); document.documentElement.classList.toggle("dark", v === "dark" || v === "auto" && night.matches); };
+const setTheme = () => { const v = load("theme", "light"); document.documentElement.classList.toggle("dark", v === "dark" || v === "auto" && night.matches); document.querySelector("meta[name=theme-color]")?.setAttribute("content", document.documentElement.classList.contains("dark") ? "#000000" : "#ffffff"); };
 setTheme(); night.addEventListener?.("change", setTheme);
 /* แถบบอกเมื่อเน็ตหลุด */
 const net = Object.assign(document.createElement("div"), { id: "net", hidden: true }); net.setAttribute("role", "status"); document.body.append(net);
@@ -66,7 +69,7 @@ let shownN = {};
 function showBadges() {
   if (state !== "in") { shownN = {}; return; }
   const last = lastSeen(), put = (s, n) => {
-    const l = $app.querySelectorAll(s); if (!l.length) return;
+    const l = document.querySelectorAll(s); if (!l.length) return;
     l.forEach(x => {
       let b = $(".n", x); if (!n) return b && b.remove();
       if (!b) { x.insertAdjacentHTML("beforeend", '<u class="n"></u>'); b = $(".n", x); }
@@ -74,8 +77,8 @@ function showBadges() {
     });
     shownN[s] = n;
   };
-  put('.tabs [href="#/news"] i', current(cache.posts).filter(p => p.at > last).length);
-  put('.tabs [href="#/me"] i', waiting + replies); put('.g4 [href="#/requests"] .ic', waiting); put('.menu [href="#/mine"]', replies);
+  put('.tabs [data-t="news"] i', current(cache.posts).filter(p => p.at > last).length);
+  put('.tabs [data-t="me"] i', waiting + replies); put('.g4 [href="#/requests"] .ic', waiting); put('.menu [href="#/mine"]', replies);
 }
 function checkBadges() {
   const u = user, set = f => n => { if (user === u) { f(n); showBadges(); } };
@@ -90,7 +93,8 @@ const bareName = n => (n || "").trim().replace(/^(นางสาว|นาง|�
 const hello = () => { const h = new Date().getHours(); return "สวัสดีตอน" + (h < 12 ? "เช้า" : h < 16 ? "บ่าย" : "เย็น"); };
 const when = ms => { const day = t => new Date(t).setHours(0, 0, 0, 0), n = Math.round((day(Date.now()) - day(ms)) / 864e5); return n <= 0 ? "วันนี้" : n === 1 ? "เมื่อวาน" : n < 7 ? n + " วันก่อน" : new Date(ms).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "numeric" }); };
 const fresh = ms => Date.now() - ms < 3 * 864e5;
-const icon = (a, badge) => `<i class="ic t-${COLORS.some(c => c[0] === a.color) ? a.color : "b"}" aria-hidden="true">${pic(a.icon)}${badge ? "<u>↗︎</u>" : ""}</i>`;
+const drawn = k => Object.prototype.hasOwnProperty.call(DRAW, k) ? DRAW[k] : null;
+const icon = (a, badge, cls = "") => { const d = drawn(a.icon); return `<i class="ic ${cls} ${d ? "" : "t-" + (COLORS.some(c => c[0] === a.color) ? a.color : "b")}"${d ? ` style="--c1:${d[0]};--c2:${d[1]}"` : ""} aria-hidden="true">${d ? `<svg viewBox="0 0 48 48">${d[2]}</svg>` : pic(a.icon)}${badge ? "<u>↗︎</u>" : ""}</i>`; };
 function tile(a) {
   const u = safe(a.link), here = u && !DESK && EMBED.includes(a.id), out = u && !here && !inside(u), body = `${icon(a, out)}<b>${esc(a.name)}</b>${a.pc ? "<em>เหมาะกับคอม</em>" : ""}`;
   return u ? `<a class="ap" data-use="${esc(a.name)}" href="${here ? "#/open/" + esc(a.id) : esc(u)}"${out ? ' target="_blank" rel="noopener noreferrer"' : ""}>${body}</a>` : `<button type="button" class="ap" data-nolink="${esc(a.name)}">${body}</button>`;
@@ -108,7 +112,7 @@ function ask(html, buttons) { // คืนลำดับปุ่มที่�
 const tell = html => ask(html, [["ตกลง"]]);
 const noLink = n => tell(`<h2>${esc(n)}</h2><p>ยังไม่ได้ใส่ลิงก์ของระบบนี้</p>`);
 async function act(btn, fn) { // กันกดซ้ำ และแสดงข้อผิดพลาดใต้ปุ่ม
-  const err = $("#err"); btn.disabled = true; if (err) err.textContent = "";
+  const err = $("#err", btn.closest("dialog") || $app); btn.disabled = true; if (err) err.textContent = "";
   try { await within(fn()); return true; } catch (e) { console.warn(e); if (err) err.textContent = why(e); else await tell(`<p>${why(e)}</p>`); btn.disabled = false; return false; }
 }
 
@@ -118,19 +122,22 @@ const getPosts = async f => !f && cache.posts || await (flying ||= within(api.po
 
 /* ---------- หน้าของทุกคน ---------- */
 async function home(live) {
-  if (!cache.apps) wait("DW Connect", "", "#/");
+  if (!cache.apps) wait(NAME, "", "#/");
   let apps, posts;
-  try { [apps, posts] = await Promise.all([getApps(), getPosts()]); } catch (e) { if (live()) broken("DW Connect", "", "#/", e); return; }
+  try { [apps, posts] = await Promise.all([getApps(), getPosts()]); } catch (e) { if (live()) broken(NAME, "", "#/", e); return; }
   if (!live()) return;
   const favs = load("fav-" + user.email, []).map(id => apps.find(a => a.id === id && a.show)).filter(Boolean);
   const p = current(posts)[0], teach = /^ครู/.test(me.role), shown = apps.filter(a => a.show);
-  paint(`<header class="hero"><div><img src="logo.png" alt=""><h1>DW Connect<small>โรงเรียนดงสว่างวิทยา</small></h1></div><div class="hi">${face()}<b>${hello()} ${teach ? "ครู" : "คุณ"}${esc(bareName(me.name).split(/\s+/)[0])} ${pic("👋", "e")}<span>${esc(me.role)}</span></b></div></header>
-<main class="home">${p ? `<a class="box news" href="#/news"><i aria-hidden="true">${pic("📣")}</i><span><b>${p.pin ? "📌 " : ""}${esc(p.title)}</b><span>${esc(p.body)}</span></span></a>` : `<div class="box news"><i aria-hidden="true">${pic("📣")}</i><span><b>ยินดีต้อนรับสู่ DW Connect</b><span>เข้าระบบงานของโรงเรียนได้จากที่นี่ที่เดียว</span></span></div>`}
+  const row = (n, dot, right, l, shut) => `<section class="box grp${shut ? " shut" : ""}"><button type="button" class="gh" aria-expanded="${!shut}"><i style="background:${dot}"></i>${n}<em>${right}</em>${DOWN}</button><div class="fold"><div>${l}</div></div></section>`;
+  paint(`<header class="hd">${brand}</header>
+<main class="home"><div class="hi">${face()}<span><b>${hello()} ${teach ? "ครู" : "คุณ"}${esc(bareName(me.name).split(/\s+/)[0])}</b><span class="pill">${esc(me.role)}</span></span></div>
+${p ? `<a class="box news" href="#/news">${icon({ icon: "📣" }, 0, "s")}<span><b>${esc(p.title)}</b><small>${esc(p.body)}</small></span>${p.pin ? "<em>ปักหมุด</em>" : fresh(p.at) ? "<em>ใหม่</em>" : ""}</a>` : `<div class="box news">${icon({ icon: "📣" }, 0, "s")}<span><b>ยินดีต้อนรับสู่ ${NAME}</b><small>เข้าระบบงานของโรงเรียนได้จากที่นี่ที่เดียว</small></span></div>`}
 <input id="find" type="search" placeholder="ค้นหาระบบ" aria-label="ค้นหาระบบ" autocomplete="off" enterkeyhint="search">
-<div class="box all" id="found" aria-live="polite" hidden></div>
-<div class="box all" id="groups">${favs.length ? `<div><div class="non fav">${pic("⭐", "e")} แอปที่ใช้บ่อย<a href="#/fav">แก้ไข</a></div><div class="g4">${favs.map(tile).join("")}</div></div>` : `<a class="non fav" href="#/fav">${pic("⭐", "e")} เลือกแอปที่ใช้บ่อย<span>เพิ่ม</span></a>`}
-${GROUPS.map(([n, bg, ink], i) => { const l = shown.filter(a => a.group === i); return l.length ? `<details open><summary style="background:${bg};color:${ink}">${n}<span>${l.length}</span><s></s></summary><div class="g4">${l.map(tile).join("")}</div></details>` : `<div class="non" style="background:${bg};color:${ink}">${n}<span>เร็ว ๆ นี้</span></div>`; }).join("")}</div>
+<div class="box" id="found" aria-live="polite" hidden></div>
+<div id="groups"><section class="box grp favs${favs.length ? "" : " none"}"><a class="gh" href="#/fav">${pic("⭐", "e")}${favs.length ? "แอปที่ใช้บ่อย" : "เลือกแอปที่ใช้บ่อย"}<em class="lk">${favs.length ? "แก้ไข" : "เพิ่ม"}</em></a>${favs.length ? `<div class="g4">${favs.map(tile).join("")}</div>` : ""}</section>
+${GROUPS.map(([n, dot], i) => { const l = shown.filter(a => a.group === i); return row(n, dot, l.length ? l.length + " ระบบ" : "ยังไม่มีระบบ", l.length ? `<div class="g4">${l.map(tile).join("")}</div>` : '<p class="mut soon">เร็ว ๆ นี้</p>', !l.length); }).join("")}</div>
 <div class="box stat" id="stat" hidden></div></main>`, "#/");
+  $app.querySelectorAll("button.gh").forEach(b => b.onclick = () => b.setAttribute("aria-expanded", !b.parentNode.classList.toggle("shut")));
   showStats();
   const flat = s => s.toLowerCase().replace(/[\s-]/g, "");
   $("#find").oninput = e => {
@@ -202,7 +209,7 @@ async function openApp(live, id) {
   let l; try { l = await getApps(); } catch (e) { if (live()) broken("เปิดระบบ", "#/", "", e); return; }
   if (!live()) return;
   const a = l.find(x => x.id === id && x.show), u = a && safe(a.link); if (!u) return go("#/");
-  paint(`<header class="top"><img src="logo.png" alt=""><h1>${esc(a.name)}</h1><a class="back" href="${esc(u)}" target="_blank" rel="noopener noreferrer">เบราว์เซอร์ ↗︎</a><a class="back" href="#/">กลับ</a></header><main class="frame"><p class="mut mid">กำลังเปิด…<br>ถ้าไม่ขึ้น ให้กด “เบราว์เซอร์ ↗︎” ด้านบน</p><iframe src="${esc(u)}" title="${esc(a.name)}" allow="camera; clipboard-write; fullscreen" allowfullscreen></iframe></main>`);
+  paint(top(esc(a.name), "#/", `<a class="glass txt" href="${esc(u)}" target="_blank" rel="noopener noreferrer">เบราว์เซอร์ ↗︎</a>`) + `<main class="frame"><p class="mut mid">กำลังเปิด…<br>ถ้าไม่ขึ้น ให้กด “เบราว์เซอร์ ↗︎” ด้านบน</p><iframe src="${esc(u)}" title="${esc(a.name)}" allow="camera; clipboard-write; fullscreen" allowfullscreen></iframe></main>`);
   $("iframe").onload = () => $(".frame p")?.remove();
 }
 async function news(live) {
@@ -211,17 +218,17 @@ async function news(live) {
   l = current(l); let done = [], known = true;
   if (l.some(p => p.ack)) try { done = await within(api.myAcks(user.email)); } catch (e) { console.warn(e); known = false; }
   if (!live()) return;
-  const ok = '<em class="s-done">✓ รับทราบแล้ว</em>';
-  paint(top("ประกาศ") + `<main>${l.length ? l.map(p => `<article class="box post"><small>${when(p.at)}${p.pin ? "<em>📌 ปักหมุด</em>" : ""}${fresh(p.at) ? "<em>ใหม่</em>" : ""}</small><h2>${esc(p.title)}</h2>${p.body ? `<p>${links(p.body)}</p>` : ""}${p.ack && known ? `<div class="ack">${done.includes(p.id) ? ok : `<button type="button" class="btn" data-ack="${esc(p.id)}">รับทราบ</button>`}</div>` : ""}${p.ack && me.admin ? `<a class="btn sec" href="#/acks/${esc(p.id)}">ดูว่าใครรับทราบแล้ว</a>` : ""}</article>`).join("") : '<p class="mut mid">ยังไม่มีประกาศ</p>'}</main>`, "#/news");
+  const ok = `<span class="btn ok">${TICK}รับทราบแล้ว</span>`;
+  paint(top("ประกาศ") + `<main>${l.length ? l.map(p => `<article class="box post"><small>${when(p.at)}${p.pin ? "<em>ปักหมุด</em>" : ""}${fresh(p.at) ? "<em>ใหม่</em>" : ""}</small><h2>${esc(p.title)}</h2>${p.body ? `<p>${links(p.body)}</p>` : ""}${p.ack && known ? `<div class="ack">${done.includes(p.id) ? ok : `<button type="button" class="btn" data-ack="${esc(p.id)}">รับทราบ</button>`}</div>` : ""}${p.ack && me.admin ? `<a class="btn sec" href="#/acks/${esc(p.id)}">ดูว่าใครรับทราบแล้ว</a>` : ""}</article>`).join("") : '<p class="mut mid">ยังไม่มีประกาศ</p>'}</main>`, "#/news");
   sawNews();
-  $app.querySelectorAll("[data-ack]").forEach(b => b.onclick = async () => { const d = b.parentNode; if (await act(b, () => api.ack(b.dataset.ack, user.email))) d.innerHTML = ok; });
+  $app.querySelectorAll("[data-ack]").forEach(b => b.onclick = async () => { const d = b.parentNode; if (await act(b, () => api.ack(b.dataset.ack, user.email))) { b.classList.add("ok"); b.innerHTML = TICK + "รับทราบแล้ว"; setTimeout(() => d.innerHTML = ok, 700); } });
 }
 function account() {
   paint(top("บัญชี") + `<main class="fill"><div class="box who">${face(1)}<span><b>${esc(me.name)}</b><small>${esc(user.email)}</small><em>${esc(me.role)}</em>${me.admin ? "<em>แอดมิน</em>" : ""}</span></div>
-${me.admin ? `<div class="box all"><div class="non" style="background:#e3e7ee;color:#36425a">สำหรับผู้ดูแล</div><div class="g4">${[["#/people", "🧑‍🏫", "รายชื่อผู้ใช้", "o"], ["#/posts", "📣", "ประกาศ", "v"], ["#/apps", "🧩", "จัดการระบบ", "g"], ["#/requests", "🔔", "การแจ้งเตือน", "p"], ["#/log", "📋", "Log", "b"], ["#/backup", "💼", "สำรองข้อมูล", "o"]].map(([h, i, n, c]) => `<a class="ap" href="${h}">${icon({ icon: i, color: c })}<b>${n}</b></a>`).join("")}</div></div>` : ""}
+${me.admin ? `<div class="box grp"><h2 class="gt">สำหรับผู้ดูแล</h2><div class="g4">${[["#/requests", "🔔", "การแจ้งเตือน"], ["#/posts", "📣", "ประกาศ"], ["#/people", "🧑‍🏫", "รายชื่อผู้ใช้"], ["#/apps", "🧩", "จัดการระบบ"], ["#/log", "🕘", "Log การใช้งาน"], ["#/backup", "☁️", "สำรองข้อมูล"]].map(([h, i, n]) => `<a class="ap" href="${h}">${icon({ icon: i })}<b>${n}</b></a>`).join("")}</div></div>` : ""}
 <div class="box menu"><a href="#/request/me"><i aria-hidden="true">${pic("🛠️")}</i>แจ้งปัญหาการใช้งาน</a><a href="#/mine"><i aria-hidden="true">${pic("📨")}</i>เรื่องที่ฉันแจ้ง</a><button type="button" id="how"><i aria-hidden="true">${pic("📖")}</i>แนะนำการใช้งาน</button><button type="button" id="pin"><i aria-hidden="true">${pic("📱")}</i>วิธีเพิ่มไอคอนไว้หน้าจอมือถือ</button><button type="button" id="pc"><i aria-hidden="true">${pic("💻")}</i>ใช้งานบนคอม</button></div>
-<div class="box size" role="group" aria-label="ขนาดตัวอักษร"><b>ขนาดตัวอักษร</b><div>${SIZES.map(([z, n]) => `<button type="button" class="btn sec" data-z="${z}" aria-pressed="${load("size", 1) === z}">${n}</button>`).join("")}</div></div>
-<div class="box size" role="group" aria-label="โหมดสี"><b>โหมดสี</b><div>${THEMES.map(([k, n]) => `<button type="button" class="btn sec" data-th="${k}" aria-pressed="${load("theme", "light") === k}">${n}</button>`).join("")}</div></div>
+<div class="box size" role="group" aria-label="ขนาดตัวอักษร"><b>ขนาดตัวอักษร</b><div class="seg">${SIZES.map(([z, n]) => `<button type="button" data-z="${z}" aria-pressed="${load("size", 1) === z}">${n}</button>`).join("")}</div></div>
+<div class="box size" role="group" aria-label="โหมดสี"><b>โหมดสี</b><div class="seg">${THEMES.map(([k, n]) => `<button type="button" data-th="${k}" aria-pressed="${load("theme", "light") === k}">${n}</button>`).join("")}</div></div>
 <button class="btn sec" id="bye">ออกจากระบบ</button>
 <p class="by">version ${VERSION}</p></main>`, "#/me");
   checkBadges();
@@ -244,20 +251,35 @@ const clock = ms => when(ms) + " " + new Date(ms).toLocaleTimeString("th-TH", { 
 const talk = r => (r.log || []).map(m => `<div class="msg${m.m ? " me" : ""}"><small><b>${esc(m.n)}</b>${m.m ? " (ผู้แจ้ง)" : ""} · ${clock(m.at)}</small>${pill(m.s)}${m.t ? `<p>${esc(m.t)}</p>` : ""}</div>`).join("");
 const about = r => `<h2>${esc(r.title)}</h2>${r.app ? `<small>ระบบ: ${esc(r.app)}</small>` : ""}${r.body ? `<p>${esc(r.body)}</p>` : ""}`;
 
-async function request(live, back, old) {
+async function request(live, back, old, over) {
   const T = old ? "แก้ไขแล้วส่งใหม่" : "แจ้งปัญหาการใช้งาน";
-  if (!cache.apps) { wait(T, back); try { await getApps(); } catch (e) { console.warn(e); } if (!live()) return; }
+  if (!cache.apps) { if (!over) wait(T, back); try { await getApps(); } catch (e) { console.warn(e); } if (!live()) return; }
   const names = (cache.apps || []).filter(a => a.show && a.id !== "request").map(a => a.name), v0 = old || { title: "", app: "", body: "" };
   if (v0.app && !names.includes(v0.app)) names.push(v0.app);
-  paint(top(T, back) + `<main>${old ? talk(old) : ""}<label>หัวข้อ${sel("title", [["", "เลือกหัวข้อ"], ...TOPICS.map(x => [x, x])], v0.title)}</label><label id="which">เกี่ยวกับระบบไหน (ไม่บังคับ)${sel("app-name", [["", "ไม่ระบุ"], ...names.map(x => [x, x])], v0.app || "")}</label><label>รายละเอียด<textarea id="body" rows="5" maxlength="1000">${esc(v0.body)}</textarea></label><p class="mut">ผู้ดูแลจะเห็นชื่อผู้ส่ง ครูคนอื่นไม่เห็นเรื่องนี้</p><p class="err" id="err" role="alert"></p><button class="btn" id="save">ส่ง</button></main>`);
+  const form = `${old ? talk(old) : ""}<div class="fld">หัวข้อ<div class="chips" role="radiogroup" aria-label="หัวข้อ">${TOPICS.map(x => `<label><input type="radio" name="title" value="${x}"${x === v0.title ? " checked" : ""}><span>${x}</span></label>`).join("")}</div></div><label id="which">เกี่ยวกับระบบไหน (ไม่บังคับ)${sel("app-name", [["", "ไม่ระบุ"], ...names.map(x => [x, x])], v0.app || "")}</label><label>รายละเอียด<textarea id="body" rows="5" maxlength="1000">${esc(v0.body)}</textarea></label><p class="mut">ผู้ดูแลจะเห็นชื่อผู้ส่ง ครูคนอื่นไม่เห็นเรื่องนี้</p><p class="err" id="err" role="alert"></p><button class="btn" id="save">ส่ง</button>`;
+  if (over) sheet(T, form, back); else paint(top(T, back) + `<main>${form}</main>`);
+  const box = over ? document.querySelector("dialog.sheet") : $app, $ = s => box.querySelector(s), val = id => $("#" + id).value.trim(), pickd = () => $("[name=title]:checked")?.value || "";
   const HINT = { [TOPICS[0]]: "อยากได้ระบบอะไร ใช้ทำอะไร ถ้ามีลิงก์อยู่แล้วใส่มาได้เลย", [TOPICS[1]]: "ข้อมูลไหนผิด และที่ถูกคืออะไร", [TOPICS[2]]: "กดแล้วเกิดอะไรขึ้น" };
-  const fit = () => { const x = $("#title").value; $("#which").hidden = x === TOPICS[0]; $("#body").placeholder = HINT[x] || "เขียนรายละเอียดที่อยากบอกผู้ดูแล"; };
-  $("#title").onchange = fit; fit();
+  const fit = () => { const x = pickd(); $("#which").hidden = x === TOPICS[0]; $("#body").placeholder = HINT[x] || "เขียนรายละเอียดที่อยากบอกผู้ดูแล"; };
+  box.querySelectorAll("[name=title]").forEach(x => x.onchange = fit); fit();
   $("#save").onclick = async e => {
-    const b = e.currentTarget, v = { title: val("title"), app: val("title") === TOPICS[0] ? "" : $("#app-name").value, body: val("body") };
+    const b = e.currentTarget, v = { title: pickd(), app: pickd() === TOPICS[0] ? "" : $("#app-name").value, body: val("body") };
     $("#err").textContent = !v.title ? "เลือกหัวข้อ" : !v.body ? "กรอกรายละเอียด" : ""; if ($("#err").textContent) return;
-    if (await act(b, () => old ? api.resend(old.id, v) : api.sendRequest({ ...v, name: me.name, role: me.role, mail: user.email })) && live()) { await tell(`<p class="ico">${pic("✅")}</p><h2>ส่งแล้ว</h2><p>ดูสถานะและคำตอบได้ที่ บัญชี แล้วกด เรื่องที่ฉันแจ้ง</p>`); if (live()) go("#/mine"); }
+    if (await act(b, () => old ? api.resend(old.id, v) : api.sendRequest({ ...v, name: me.name, role: me.role, mail: user.email })) && live()) { await tell(`<p class="ico">${pic("✅")}</p><h2>ส่งแล้ว</h2><p>ดูสถานะและคำตอบได้ที่ บัญชี แล้วกด เรื่องที่ฉันแจ้ง</p>`); if (live()) { if (over) lastHash = "-"; go("#/mine"); } }
   };
+}
+/* แผ่นเลื่อนขึ้นจากด้านล่าง: ปัดลง แตะนอกแผ่น หรือกดย้อนกลับเพื่อปิด */
+function sheet(title, html, back) {
+  const d = document.createElement("dialog"); d.className = "sheet"; d.setAttribute("aria-label", title);
+  d.innerHTML = `<button type="button" class="grab" aria-label="ปิด"></button><h2>${title}</h2><div class="form">${html}</div>`;
+  const shut = () => { if (location.hash.startsWith("#/request/") || location.hash === "#/request") go(back); };
+  d.onclick = e => { if (e.target === d) shut(); }; d.oncancel = e => { e.preventDefault(); shut(); }; d.onclose = () => d.remove();
+  document.body.append(d); d.showModal(); d.focus();
+  const g = d.firstChild; let y = null, m = 0;
+  g.onclick = () => { if (m < 5) shut(); };
+  g.onpointerdown = e => { y = e.clientY; m = 0; g.setPointerCapture(e.pointerId); d.style.transition = "none"; };
+  g.onpointermove = e => { if (y === null) return; m = Math.max(0, e.clientY - y); d.style.transform = `translateY(${m}px)`; };
+  g.onpointerup = g.onpointercancel = () => { y = null; d.style.transition = d.style.transform = ""; if (m > 90) shut(); };
 }
 async function resend(live, id) {
   wait("แก้ไขแล้วส่งใหม่", "#/mine");
@@ -305,7 +327,7 @@ async function personForm(live, id) {
   let p = { name: "", role: "ครู", admin: false };
   if (id) { wait("แก้ไขคน", "#/people"); try { p = await within(api.person(id)); } catch (e) { if (live()) broken("แก้ไขคน", "#/people", "", e); return; } if (!live()) return; if (!p) return go("#/people"); }
   const mine = id === user.email;
-  paint(top(id ? "แก้ไขคน" : "เพิ่มคน", "#/people") + `<main><label>ชื่อ-นามสกุล<input id="name" maxlength="80" autocomplete="off" placeholder="เช่น นางสมหญิง ใจดี" value="${esc(p.name)}"></label><label>อีเมล Google<input id="mail" type="email" maxlength="120" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="อีเมลที่ใช้เข้าระบบ" value="${esc(id || "")}"${mine ? " disabled" : ""}></label><label>ตำแหน่ง${sel("role", ROLES.map(r => [r, r]), p.role)}</label>${toggle("admin", "เป็นแอดมิน", mine ? "ปิดสิทธิ์ของตัวเองไม่ได้ ให้แอดมินคนอื่นเป็นคนปิด" : "จัดการรายชื่อ ประกาศ และระบบได้", p.admin, mine)}<p class="err" id="err" role="alert"></p><button class="btn" id="save">บันทึก</button>${id && !mine ? '<button class="btn del" id="drop">ลบออกจากรายชื่อ</button><p class="mut mid">คนที่ถูกลบจะเข้า DW Connect ไม่ได้</p>' : ""}</main>`);
+  paint(top(id ? "แก้ไขคน" : "เพิ่มคน", "#/people") + `<main><label>ชื่อ-นามสกุล<input id="name" maxlength="80" autocomplete="off" placeholder="เช่น นางสมหญิง ใจดี" value="${esc(p.name)}"></label><label>อีเมล Google<input id="mail" type="email" maxlength="120" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="อีเมลที่ใช้เข้าระบบ" value="${esc(id || "")}"${mine ? " disabled" : ""}></label><label>ตำแหน่ง${sel("role", ROLES.map(r => [r, r]), p.role)}</label>${toggle("admin", "เป็นแอดมิน", mine ? "ปิดสิทธิ์ของตัวเองไม่ได้ ให้แอดมินคนอื่นเป็นคนปิด" : "จัดการรายชื่อ ประกาศ และระบบได้", p.admin, mine)}<p class="err" id="err" role="alert"></p><button class="btn" id="save">บันทึก</button>${id && !mine ? '<button class="btn del" id="drop">ลบออกจากรายชื่อ</button><p class="mut mid">คนที่ถูกลบจะเข้า รัก D connect ไม่ได้</p>' : ""}</main>`);
   $("#save").onclick = async e => {
     const btn = e.currentTarget, name = val("name"), mail = val("mail").toLowerCase(), err = $("#err");
     err.textContent = !name ? "กรอกชื่อ-นามสกุล" : !/^[^\s@/]+@[^\s@/]+\.[^\s@/]+$/.test(mail) ? "กรอกอีเมลให้ถูกต้อง" : ""; if (err.textContent) return;
@@ -315,13 +337,13 @@ async function personForm(live, id) {
       if (mine) me = v; if (live()) go("#/people");
     }
   };
-  if ($("#drop")) $("#drop").onclick = async e => { const b = e.currentTarget; if (await ask(`<h2>ลบ ${esc(p.name)}?</h2><p>คนนี้จะเข้า DW Connect ไม่ได้</p>`, [["ลบ", "del"], ["ยกเลิก", "sec"]]) === 0 && await act(b, () => api.dropPerson(id, did(`ลบผู้ใช้ ${p.name}`))) && live()) go("#/people"); };
+  if ($("#drop")) $("#drop").onclick = async e => { const b = e.currentTarget; if (await ask(`<h2>ลบ ${esc(p.name)}?</h2><p>คนนี้จะเข้า รัก D connect ไม่ได้</p>`, [["ลบ", "del"], ["ยกเลิก", "sec"]]) === 0 && await act(b, () => api.dropPerson(id, did(`ลบผู้ใช้ ${p.name}`))) && live()) go("#/people"); };
 }
 async function posts(live) {
   wait("จัดการประกาศ", "#/me");
   let l; try { l = await getPosts(true); } catch (e) { if (live()) broken("จัดการประกาศ", "#/me", "", e); return; }
   if (!live()) return;
-  paint(top("จัดการประกาศ", "#/me") + `<main><div class="head"><div><h2>ประกาศทั้งหมด</h2><p class="mut">${l.length} เรื่อง</p></div><a class="btn" href="#/post">เขียนประกาศ</a></div>${l.map(p => `<div class="box post"><small>${when(p.at)}${p.pin ? "<em>📌 ปักหมุด</em>" : ""}${ended(p) ? '<em class="s-wait">หมดอายุแล้ว</em>' : p.end ? `<em>ถึง ${dateText(p.end)}</em>` : ""}</small><h2>${esc(p.title)}</h2>${p.ack ? `<a class="btn sec" href="#/acks/${esc(p.id)}">ดูว่าใครรับทราบแล้ว</a>` : ""}<div class="duo"><a class="btn sec" href="#/post/${esc(p.id)}">แก้ไข</a><button class="btn del" data-drop="${esc(p.id)}">ลบ</button></div></div>`).join("") || '<p class="mut mid">ยังไม่มีประกาศ</p>'}</main>`);
+  paint(top("จัดการประกาศ", "#/me") + `<main><div class="head"><div><h2>ประกาศทั้งหมด</h2><p class="mut">${l.length} เรื่อง</p></div><a class="btn" href="#/post">เขียนประกาศ</a></div>${l.map(p => `<div class="box post"><small>${when(p.at)}${p.pin ? "<em>ปักหมุด</em>" : ""}${ended(p) ? '<em class="s-wait">หมดอายุแล้ว</em>' : p.end ? `<em>ถึง ${dateText(p.end)}</em>` : ""}</small><h2>${esc(p.title)}</h2>${p.ack ? `<a class="btn sec" href="#/acks/${esc(p.id)}">ดูว่าใครรับทราบแล้ว</a>` : ""}<div class="duo"><a class="btn sec" href="#/post/${esc(p.id)}">แก้ไข</a><button class="btn del" data-drop="${esc(p.id)}">ลบ</button></div></div>`).join("") || '<p class="mut mid">ยังไม่มีประกาศ</p>'}</main>`);
   sawNews();
   $app.querySelectorAll("[data-drop]").forEach(b => b.onclick = async () => { const p = l.find(x => x.id === b.dataset.drop); if (await ask(`<h2>ลบประกาศนี้?</h2><p>${esc(p.title)}</p>`, [["ลบ", "del"], ["ยกเลิก", "sec"]]) === 0 && await act(b, () => api.dropPost(p.id, did(`ลบประกาศ ${p.title}`)))) { cache.posts = null; if (live()) route(); } });
 }
@@ -346,7 +368,7 @@ function backup() {
   paint(top("สำรองข้อมูล", "#/me") + `<main><div class="box post"><h2>ดาวน์โหลดข้อมูลเก็บไว้</h2><p>ในไฟล์มีรายชื่อผู้ใช้ ระบบและลิงก์ ประกาศ และเรื่องที่ครูแจ้ง\n\nไม่รวมข้อมูลใน A-Doc ตรวจข้อสอบ และระบบอื่น</p></div><p class="mut">แนะนำเดือนละครั้ง ไฟล์มีอีเมลครู ให้เก็บไว้ในที่ส่วนตัว</p><p class="err" id="err" role="alert"></p><button type="button" class="btn" id="save">สำรองข้อมูลตอนนี้</button></main>`);
   $("#save").onclick = async e => {
     const b = e.currentTarget; let d; if (!await act(b, async () => d = await api.backup(did("สำรองข้อมูล")))) return; b.disabled = false;
-    const f = new File([JSON.stringify({ app: "DW Connect", version: VERSION, savedAt: new Date().toISOString(), ...d }, null, 1)], `DW-Connect-${today()}.json`, { type: "application/json" });
+    const f = new File([JSON.stringify({ app: NAME, version: VERSION, savedAt: new Date().toISOString(), ...d }, null, 1)], `Rak-D-connect-${today()}.json`, { type: "application/json" });
     const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(f), download: f.name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4);
     tell(`<p class="ico">${pic("✅")}</p><h2>สร้างไฟล์แล้ว</h2><p>ผู้ใช้ ${d.users.length} คน ระบบ ${d.apps.length} รายการ ประกาศ ${d.posts.length} เรื่อง เรื่องที่แจ้ง ${d.requests.length} เรื่อง</p><p class="mut">ดูไฟล์ในโฟลเดอร์ดาวน์โหลดของเครื่อง</p>`);
   };
@@ -391,7 +413,7 @@ async function apps(live) {
   paint(top("จัดการระบบ", "#/me") + `<main><div class="head"><div><h2>ระบบทั้งหมด</h2><p class="mut">${l.length} ระบบ กดลูกศรเพื่อเรียงลำดับในกลุ่ม</p></div><a class="btn" href="#/app">เพิ่มระบบ</a></div>${l.length ? '<div class="box all" id="list"></div>' : '<p class="mut">ยังไม่มีระบบ เริ่มจาก 5 ระบบที่ตกลงกันไว้ แล้วใส่ลิงก์ทีหลังได้</p><p class="err" id="err" role="alert"></p><button class="btn" id="seed">เพิ่ม 5 ระบบเริ่มต้น</button>'}</main>`);
   const list = $("#list"), group = i => l.filter(a => a.group === i);
   const arrow = (a, d, off) => `<button type="button" class="mv" data-id="${esc(a.id)}" data-d="${d}" aria-label="เลื่อน ${esc(a.name)} ${d < 0 ? "ขึ้น" : "ลง"}"${off ? " disabled" : ""}>${d < 0 ? "▲" : "▼"}</button>`;
-  const show = () => { list.innerHTML = GROUPS.map(([n, bg, ink], i) => { const g = group(i); return g.length ? `<div class="non" style="background:${bg};color:${ink}">${n}<span>${g.length}</span></div>${g.map((a, k) => `<div class="sys"><a href="#/app/${esc(a.id)}">${icon(a)}<span><b>${esc(a.name)}</b>${!a.show ? "<small>ซ่อนอยู่</small>" : ""}${!safe(a.link) ? '<small class="err">ยังไม่ได้ใส่ลิงก์</small>' : ""}<small>แตะเพื่อแก้ไข</small></span></a>${g.length > 1 ? arrow(a, -1, !k) + arrow(a, 1, k === g.length - 1) : ""}</div>`).join("")}` : ""; }).join(""); };
+  const show = () => { list.innerHTML = GROUPS.map(([n, dot], i) => { const g = group(i); return g.length ? `<div class="gh"><i style="background:${dot}"></i>${n}<em>${g.length} ระบบ</em></div>${g.map((a, k) => `<div class="sys"><a href="#/app/${esc(a.id)}">${icon(a)}<span><b>${esc(a.name)}</b>${!a.show ? "<small>ซ่อนอยู่</small>" : ""}${!safe(a.link) ? '<small class="err">ยังไม่ได้ใส่ลิงก์</small>' : ""}<small>แตะเพื่อแก้ไข</small></span></a>${g.length > 1 ? arrow(a, -1, !k) + arrow(a, 1, k === g.length - 1) : ""}</div>`).join("")}` : ""; }).join(""); };
   if (list) {
     show(); let busy = false;
     list.onclick = async e => {
@@ -413,26 +435,27 @@ async function appForm(live, id) {
   if (id || !cache.apps) { wait(T, "#/apps"); let l; try { l = await getApps(); } catch (e) { if (live()) broken(T, "#/apps", "", e); return; } if (!live()) return; if (id) { a = l.find(x => x.id === id); if (!a) return go("#/apps"); } }
   if (!id) a.order = Math.max(0, ...cache.apps.map(x => x.order || 0)) + 1;
   const icons = ICONS.includes(a.icon) ? ICONS : [a.icon, ...ICONS];
-  const pick = (n, l, v, cls) => `<div class="picks" role="radiogroup">${l.map(([k, t]) => `<label title="${esc(t)}"><input type="radio" name="${n}" value="${esc(k)}" aria-label="${esc(t)}"${k === v ? " checked" : ""}><span class="${cls ? "t-" + k : ""}">${cls ? "" : pic(k)}</span></label>`).join("")}</div>`;
-  paint(top(T, "#/apps") + `<main><div id="demo" class="demo"></div><label>ชื่อใต้ไอคอน<input id="name" maxlength="30" autocomplete="off" value="${esc(a.name)}"></label><label>ลิงก์<input id="link" type="url" inputmode="url" maxlength="1000" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="วางลิงก์ที่ขึ้นต้นด้วย https://" value="${esc(a.link)}"></label><label>กลุ่มงาน${sel("group", GROUPS.map((g, i) => [i, g[0]]), a.group)}</label><div class="fld">รูปไอคอน${pick("icon", icons.map(i => [i, i]), a.icon)}</div><div class="fld">สี${pick("color", COLORS, a.color, 1)}</div>${toggle("pc", "ป้าย “เหมาะกับคอม”", "แสดงใต้ไอคอน", a.pc)}${toggle("show", "แสดงบนหน้าหลัก", "ปิดเพื่อซ่อนชั่วคราวโดยไม่ต้องลบ", a.show)}<p class="err" id="err" role="alert"></p><button class="btn" id="save">บันทึก</button>${id ? '<button class="btn del" id="drop">ลบระบบนี้</button><p class="mut mid">ลบเฉพาะไอคอนใน DW Connect ข้อมูลในระบบเดิมยังอยู่</p>' : ""}</main>`);
+  const pick = (n, l, v, cls) => `<div class="picks" role="radiogroup">${l.map(([k, t]) => `<label title="${esc(t)}"><input type="radio" name="${n}" value="${esc(k)}" aria-label="${esc(t)}"${k === v ? " checked" : ""}><span class="${cls ? "t-" + k : ""}">${cls ? "" : drawn(k) ? icon({ icon: k }) : pic(k)}</span></label>`).join("")}</div>`;
+  paint(top(T, "#/apps") + `<main><div id="demo" class="demo"></div><label>ชื่อใต้ไอคอน<input id="name" maxlength="30" autocomplete="off" value="${esc(a.name)}"></label><label>ลิงก์<input id="link" type="url" inputmode="url" maxlength="1000" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="วางลิงก์ที่ขึ้นต้นด้วย https://" value="${esc(a.link)}"></label><label>กลุ่มงาน${sel("group", GROUPS.map((g, i) => [i, g[0]]), a.group)}</label><div class="fld">รูปไอคอน${pick("icon", icons.map(i => [i, i]), a.icon)}</div><div class="fld" id="tint">สีพื้น${pick("color", COLORS, a.color, 1)}</div>${toggle("pc", "ป้าย “เหมาะกับคอม”", "แสดงใต้ไอคอน", a.pc)}${toggle("show", "แสดงบนหน้าหลัก", "ปิดเพื่อซ่อนชั่วคราวโดยไม่ต้องลบ", a.show)}<p class="err" id="err" role="alert"></p><button class="btn" id="save">บันทึก</button>${id ? '<button class="btn del" id="drop">ลบระบบนี้</button><p class="mut mid">ลบเฉพาะไอคอนใน รัก D connect ข้อมูลในระบบเดิมยังอยู่</p>' : ""}</main>`);
   const read = () => ({ name: val("name"), link: val("link"), group: +val("group"), icon: $("[name=icon]:checked").value, color: $("[name=color]:checked").value, pc: $("#pc").checked, show: $("#show").checked, order: a.order || 0 });
-  const demo = () => { const v = read(), u = safe(v.link); $("#demo").innerHTML = `<div class="ap">${icon(v, u && !inside(u))}<b>${esc(v.name || "ชื่อระบบ")}</b>${v.pc ? "<em>เหมาะกับคอม</em>" : ""}</div>`; };
+  const demo = () => { const v = read(), u = safe(v.link); $("#tint").hidden = !!drawn(v.icon); $("#demo").innerHTML = `<div class="ap">${icon(v, u && !inside(u))}<b>${esc(v.name || "ชื่อระบบ")}</b>${v.pc ? "<em>เหมาะกับคอม</em>" : ""}</div>`; };
   $("main").oninput = demo; demo();
   $("#save").onclick = async e => { const b = e.currentTarget, v = read(), err = $("#err"); err.textContent = !v.name ? "กรอกชื่อใต้ไอคอน" : v.link && !safe(v.link) ? "ลิงก์ต้องขึ้นต้นด้วย https:// และไม่มีเว้นวรรค" : ""; if (err.textContent) return; if (await act(b, () => api.saveApp(id, v, did((id ? "แก้ไข" : "เพิ่ม") + "ระบบ " + v.name + (id ? changed({ name: "ชื่อ", link: "ลิงก์", group: "กลุ่มงาน", icon: "ไอคอน", color: "สี", pc: "ป้ายเหมาะกับคอม", show: "การแสดง" }, a, v) : ""))))) { cache.apps = null; if (live()) go("#/apps"); } };
   if ($("#drop")) $("#drop").onclick = async e => { const b = e.currentTarget; if (await ask(`<h2>ลบ ${esc(a.name)}?</h2><p>ลบเฉพาะไอคอน ข้อมูลในระบบเดิมยังอยู่</p>`, [["ลบ", "del"], ["ยกเลิก", "sec"]]) === 0 && await act(b, () => api.dropApp(id, did(`ลบระบบ ${a.name}`)))) { cache.apps = null; if (live()) go("#/apps"); } };
 }
 
 /* ---------- เข้าสู่ระบบ ---------- */
-const card = html => paint(`<main class="gate"><div class="login"><img src="logo.png" alt="ตราโรงเรียนดงสว่างวิทยา">${html}</div></main>`);
+const G = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23 12.300c0-.8-.1-1.500-.2-2.300H12v4.500h6.200a5.300 5.300 0 0 1-2.300 3.500v2.900h3.700c2.200-2 3.400-5 3.400-8.600z"/><path fill="#34A853" d="M12 23.500c3.100 0 5.700-1 7.600-2.800l-3.700-2.900c-1 .7-2.300 1.100-3.900 1.100-3 0-5.500-2-6.400-4.700H1.800v3a11.500 11.500 0 0 0 10.200 6.300z"/><path fill="#FBBC05" d="M5.600 14.200a6.900 6.900 0 0 1 0-4.400v-3H1.800a11.500 11.500 0 0 0 0 10.400z"/><path fill="#EA4335" d="M12 5.100c1.700 0 3.200.6 4.400 1.700l3.300-3.300A11.500 11.500 0 0 0 1.800 6.800l3.800 3C6.500 7.100 9 5.100 12 5.100z"/></svg>';
+const card = html => { lastHash = null; paint(`<main class="gate"><div class="lg"><span class="lgo glass"><img src="logo.png" alt="ตราโรงเรียนดงสว่างวิทยา"></span><h1>${NAME}</h1><p>โรงเรียนดงสว่างวิทยา</p></div><div class="login">${html}</div></main>`); };
 function gate() {
-  if (state === "load") return card('<h1>DW Connect</h1><p class="mut" role="status">กำลังเปิด…</p>');
-  if (state === "fail") { card(`<h1>DW Connect</h1><p class="err">${problem}</p><button class="btn" id="again">ลองใหม่</button>`); $("#again").onclick = () => user ? enter(user) : start(); return; }
+  if (state === "load") return card('<p class="mut" role="status">กำลังเปิด…</p>');
+  if (state === "fail") { card(`<p class="err">${problem}</p><button class="btn" id="again">ลองใหม่</button>`); $("#again").onclick = () => user ? enter(user) : start(); return; }
   if (state === "none") {
-    card(`<h1 class="s">อีเมลนี้ยังไม่มีในรายชื่อ</h1><p>คุณเข้าด้วย<br><b>${esc(user.email)}</b></p><p class="mut">ถ้ามีหลายอีเมล ลองเข้าด้วยอีเมลที่แจ้งโรงเรียนไว้ หรือติดต่อผู้ดูแลระบบให้เพิ่มชื่อ</p><button class="btn" id="other">ใช้อีเมลอื่น</button><button class="btn sec" id="again">ลองใหม่</button>`);
+    card(`<h2>อีเมลนี้ยังไม่มีในรายชื่อ</h2><p>คุณเข้าด้วย<br><b>${esc(user.email)}</b></p><p class="mut">ถ้ามีหลายอีเมล ลองเข้าด้วยอีเมลที่แจ้งโรงเรียนไว้ หรือติดต่อผู้ดูแลระบบให้เพิ่มชื่อ</p><button class="btn" id="other">ใช้อีเมลอื่น</button><button class="btn sec" id="again">ลองใหม่</button>`);
     $("#other").onclick = () => api.leave(); $("#again").onclick = () => enter(user); return;
   }
   const ua = navigator.userAgent, line = /\bLine\//i.test(ua), inApp = line || /FBAN|FBAV|Instagram|MessengerLite/i.test(ua);
-  card(`<h1>DW Connect</h1><p>รวมระบบงานของโรงเรียน<br>ดงสว่างวิทยา</p>${inApp ? `<p>หน้านี้เปิดอยู่ในแอปอื่น Google จึงไม่ให้เข้าสู่ระบบ</p>${line ? `<a class="btn" href="${esc(location.origin + location.pathname)}?openExternalBrowser=1">เปิดในเบราว์เซอร์</a>` : "<p>ให้เปิดลิงก์นี้ใน Safari หรือ Chrome</p>"}` : '<button class="btn" id="in">เข้าสู่ระบบด้วย Google</button><p class="mut">สำหรับครูและบุคลากรที่มีชื่อในระบบ<br>เข้าไม่ได้ ติดต่อไลน์ครูอนันต์ธวัฒน์</p>'}<p class="err" id="err" role="alert"></p>`);
+  card(`${inApp ? `<p>หน้านี้เปิดอยู่ในแอปอื่น Google จึงไม่ให้เข้าสู่ระบบ</p>${line ? `<a class="btn" href="${esc(location.origin + location.pathname)}?openExternalBrowser=1">เปิดในเบราว์เซอร์</a>` : "<p>ให้เปิดลิงก์นี้ใน Safari หรือ Chrome</p>"}` : '<button class="btn glass ggl" id="in">' + G + 'เข้าสู่ระบบด้วย Google</button><p class="mut">สำหรับครูและบุคลากรที่มีชื่อในระบบ<br>เข้าไม่ได้ ติดต่อไลน์ครูอนันต์ธวัฒน์</p>'}<p class="err" id="err" role="alert"></p>`);
   if ($("#in")) $("#in").onclick = async e => {
     const b = e.currentTarget, err = $("#err"); b.disabled = true; err.textContent = "";
     try { await api.signIn(); } catch (x) { const c = x && x.code || ""; console.warn(c); err.textContent = /popup-closed|cancelled/.test(c) ? "" : /popup-blocked/.test(c) ? "เบราว์เซอร์ปิดกั้นหน้าต่าง Google ให้อนุญาตป๊อปอัปแล้วกดอีกครั้ง" : /network/.test(c) ? "ไม่มีอินเทอร์เน็ต" : /user-disabled/.test(c) ? "บัญชีนี้ถูกปิดการใช้งาน" : "เข้าสู่ระบบไม่ได้ ลองใหม่อีกครั้ง"; }
@@ -456,16 +479,17 @@ async function start() {
 
 const ADMIN = { people, person: personForm, posts, post: postForm, apps, app: appForm, requests, acks, log: logs, backup };
 function route() {
-  const n = ++turn, live = () => n === turn; document.querySelectorAll("dialog").forEach(d => d.close());
+  const n = ++turn, live = () => n === turn, was = !!document.querySelector("dialog.sheet"); document.querySelectorAll("dialog").forEach(d => d.close());
   if (state !== "in") return gate();
   alive();
+  if (was && location.hash === lastHash) return; // ปิดแผ่นแล้วหน้าเดิมยังอยู่ ไม่ต้องวาดใหม่
   const [, page = "", id = ""] = location.hash.split("/"); let key = ""; try { key = decodeURIComponent(id); } catch { }
   if (ADMIN[page]) return me.admin ? ADMIN[page](live, key) : go("#/");
   if (page === "news") return news(live);
   if (page === "fav") return favPage(live);
   if (page === "open") return openApp(live, key);
   if (page === "me") return account();
-  if (page === "request") return request(live, key === "me" ? "#/me" : "#/");
+  if (page === "request") return lastHash !== null && /^(#?\/?|#\/me|#\/mine)$/.test(lastHash) && $("main") ? request(live, lastHash || "#/", null, true) : request(live, key === "me" ? "#/me" : "#/");
   if (page === "resend") return resend(live, key);
   if (page === "mine") return mine(live);
   if (page === "answer") return answer(live, key);
@@ -473,22 +497,74 @@ function route() {
 }
 addEventListener("hashchange", route);
 addEventListener("touchstart", () => { }, { passive: true }); // ให้ iPhone แสดงผลตอนกดปุ่ม
-addEventListener("scroll", () => document.documentElement.classList.toggle("down", scrollY > 40), { passive: true }); // เลื่อนลงแล้วให้แถบบนสุดทึบ
+let lastY = 0;
+addEventListener("scroll", () => { // เลื่อนลง: ตราและชื่อหายไป แถบล่างย่อลง
+  const c = document.documentElement.classList, y = Math.max(0, scrollY), end = y + innerHeight > document.documentElement.scrollHeight - 6;
+  c.toggle("low", y > 24); if (Math.abs(y - lastY) > 6 || y < 8) { c.toggle("mini", y > lastY && y > 40 && !end); lastY = y; }
+}, { passive: true });
+/* ---------- แถบล่างแบบแก้ว: แตะ กดค้าง หรือลากได้ เลนส์เลื่อนแบบสปริงและยืดตามความเร็ว ---------- */
+const TABS = [["home", "หน้าหลัก", '<path d="M11 3.300a1.600 1.600 0 0 1 2 0l8.400 7c.9.800.4 2.200-.8 2.200H20V19a2 2 0 0 1-2 2h-3.500v-5.500h-5V21H6a2 2 0 0 1-2-2v-6.500h-.6c-1.200 0-1.700-1.400-.8-2.200z"/>', "#/"], ["check", "เช็คชื่อ", '<path d="M12 2.500a9.500 9.500 0 1 0 0 19 9.500 9.500 0 0 0 0-19zm5 7.400l-5.700 6a1.100 1.100 0 0 1-1.600 0l-2.700-2.800a1.100 1.100 0 0 1 1.600-1.500l1.900 2 4.900-5.200a1.100 1.100 0 0 1 1.600 1.500z"/>'], ["news", "ประกาศ", '<path d="M17.500 3.200v15.600L9.500 15H9l1 4.400A1.300 1.300 0 0 1 8.700 21H7.600a1.300 1.300 0 0 1-1.300-1L5.200 15H5a2.500 2.500 0 0 1-2.500-2.500v-3A2.500 2.500 0 0 1 5 7h4.500zM19.300 8.200a3.500 3.500 0 0 1 0 5.600z"/>', "#/news"], ["me", "บัญชี", '<circle cx="12" cy="7.500" r="4.700"/><path d="M12 14c-5 0-8.500 2.600-8.500 6 0 .8.700 1.500 1.500 1.500h14c.8 0 1.500-.7 1.500-1.500 0-3.400-3.500-6-8.500-6z"/>', "#/me"]];
+const nav = Object.assign(document.createElement("nav"), { className: "tabs", hidden: true }); nav.setAttribute("aria-label", "เมนูหลัก");
+nav.innerHTML = '<div class="glass"></div><div class="br"></div><div class="lens" inert aria-hidden="true"><div class="la"><div class="br"></div></div><div class="lb"><div class="br"></div></div></div>';
+const [base, ra, rb] = nav.querySelectorAll(".br"), lens = nav.querySelector(".lens"), calm = matchMedia("(prefers-reduced-motion:reduce)");
+[base, ra, rb].forEach(x => x.innerHTML = TABS.map(([k, n, p]) => `<button type="button" data-t="${k}"><i><svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg></i><span>${n}</span></button>`).join(""));
+document.body.append(nav);
+let px = 0, vx = 0, lift = 0, vl = 0, goal = 0, run = false, then = 0, still = 0, size = "", d = null, skip = false;
+function setTab(h) {
+  const i = TABS.findIndex(t => h && t[3] === h), was = nav.hidden; nav.hidden = i < 0; document.documentElement.classList.toggle("tabbed", i >= 0); if (i < 0) return;
+  goal = i; if (was) { px = i; vx = 0; } base.querySelectorAll("button").forEach((b, k) => { b.classList.toggle("on", k === i); k === i ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"); }); kick();
+}
+function kick() { still = 0; if (!run) { run = true; then = performance.now(); requestAnimationFrame(tick); } }
+function tick(now) {
+  const W = nav.offsetWidth, H = nav.offsetHeight; if (!W) { run = false; return; }
+  const dt = Math.min(.032, Math.max(.001, (now - then) / 1000)), h = dt / 4, w = (W - 8) / 4, to = d?.on ? d.i : goal; then = now;
+  for (let i = 0; i < 4; i++) {
+    vx += ((d?.on ? 420 : 190) * (to - px) - (d?.on ? 34 : 20) * vx) * h; px += vx * h;
+    const up = d?.on || Math.abs(to - px) > .06 || Math.abs(vx) > .5 ? 1 : 0; vl += ((up ? 300 : 130) * (up - lift) - (up ? 30 : 19) * vl) * h; lift += vl * h;
+  }
+  if (calm.matches) { px = to; vx = lift = vl = 0; }
+  const L = Math.max(0, Math.min(1.15, lift)), q = Math.min(1, Math.abs(vx) / 9), lw = w * (1 + .2 * L + .2 * q), lh = H - 8 + (24 - 7 * q) * L, c = 4 + px * w + w / 2, x = c - lw / 2, y = (H - lh) / 2;
+  lens.style.cssText = `--l:${Math.min(1, L).toFixed(3)};width:${lw}px;height:${lh}px;transform:translate(${x}px,${y}px)`;
+  [[ra, 1 + .17 * L], [rb, 1 + .5 * L]].forEach(([e, k]) => e.style.cssText = `left:${-x}px;top:${-y}px;width:${W}px;height:${H}px;transform-origin:${c}px ${H / 2}px;transform:scale(${k})`);
+  base.style.maskImage = base.style.webkitMaskImage = `linear-gradient(90deg,#000 ${x + 2}px,#0000 ${x + 3}px,#0000 ${x + lw - 3}px,#000 ${x + lw - 2}px)`;
+  const z = W + "|" + H; still = Math.abs(to - px) < .002 && Math.abs(vx) < .01 && Math.abs(lift) < .004 && !d && z === size ? still + 1 : 0; size = z;
+  if (still < 20) requestAnimationFrame(tick); else run = false;
+}
+const spot = e => { const b = nav.getBoundingClientRect(); return Math.max(-.12, Math.min(3.12, (e.clientX - b.left - 4) / ((b.width - 8) / 4) - .5)); };
+const pick = k => { const h = TABS.find(t => t[0] === k)[3]; kick(); if (h) { if (location.hash === h || h === "#/" && !location.hash) { if (scrollY > 8) scrollTo({ top: 0, behavior: calm.matches ? "auto" : "smooth" }); else route(); } else location.hash = h; } else openCheck(); };
+nav.onpointerdown = e => { if (e.button) return; const m = d = { x: e.clientX, i: spot(e), on: false }; m.t = setTimeout(() => { if (d === m) { m.on = true; kick(); } }, 170); };
+addEventListener("pointermove", e => { if (!d) return; d.i = spot(e); if (!d.on && Math.abs(e.clientX - d.x) < 5) return; d.on = true; kick(); });
+addEventListener("pointerup", () => { if (!d) return; clearTimeout(d.t); const m = d; d = null; if (m.on) { skip = true; setTimeout(() => skip = false, 60); pick(TABS[Math.max(0, Math.min(3, Math.round(m.i)))][0]); } });
+addEventListener("pointercancel", () => { if (d) clearTimeout(d.t); d = null; kick(); });
+nav.oncontextmenu = e => e.preventDefault();
+nav.onclick = e => { const b = e.target.closest("[data-t]"); if (b && !skip) pick(b.dataset.t); };
+new ResizeObserver(kick).observe(nav);
+/* ไอคอนขยายเป็นหน้า แล้วหดกลับตอนกดกลับ */
+let grown = null;
+const cover = (el, back) => {
+  const r = el.getBoundingClientRect(), o = document.createElement("div"), a = { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px", borderRadius: "16px", opacity: 1 }, b = { left: "0px", top: "0px", width: innerWidth + "px", height: innerHeight + "px", borderRadius: "0px", opacity: 1 };
+  o.className = "grow"; document.body.append(o);
+  o.animate(back ? [b, { ...a, offset: .85 }, { ...a, opacity: 0 }] : [a, { ...b, offset: .7 }, { ...b, opacity: 0 }], { duration: back ? 380 : 480, easing: "cubic-bezier(.22,1,.36,1)" }).onfinish = () => o.remove();
+};
+function shrink() { if (!grown || !/^#?\/?$|^#\/me$/.test(location.hash)) return; const el = [...$app.querySelectorAll(".ap")].find(x => x.getAttribute("href") === grown); if (!el && !$(".ap")) return; grown = null; if (el && !calm.matches) requestAnimationFrame(() => cover($(".ic", el), true)); }
 let away = 0; // กลับมาเปิดหลังพักไว้เกิน 5 นาที ให้โหลดประกาศและลิงก์ใหม่
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) { away = Date.now(); alive(); return; }
   visit();
   if (state === "in" && away && Date.now() - away > 3e5 && /^#?\/?$|^#\/news/.test(location.hash) && !document.querySelector("dialog")) { cache = { apps: null, posts: null }; checkBadges(); route(); }
 });
-$app.addEventListener("click", async e => {
+$app.addEventListener("click", e => {
+  const g = e.target.closest('.ap[href^="#/"]'); if (g && !/^#\/request/.test(g.getAttribute("href")) && !calm.matches) { cover($(".ic", g)); grown = g.getAttribute("href"); }
   const t = e.target.closest("[data-use]"); if (t) return use(t.dataset.use);
   const x = e.target.closest("[data-nolink]"); if (x) return noLink(x.dataset.nolink);
-  if (!e.target.closest("[data-check]")) return;
+  if (e.target.closest("[data-top]")) scrollTo({ top: 0, behavior: calm.matches ? "auto" : "smooth" });
+});
+async function openCheck() {
   const a = (cache.apps || []).find(z => z.id === CHECK && z.show), u = a && safe(a.link);
   if (u) { use(a.name); return void open(u, "_blank", "noopener,noreferrer"); }
   if (cache.apps) return noLink("เช็คชื่อ");
   try { await getApps(); } catch (err) { return tell(`<p>${why(err)}</p>`); }
   const b = cache.apps.find(z => z.id === CHECK && z.show), v = b && safe(b.link);
   if (v) { use(b.name); location.href = v; } else noLink("เช็คชื่อ"); // เปิดแท็บใหม่หลังรอโหลดจะถูกเบราว์เซอร์กั้น
-});
+}
 start();
