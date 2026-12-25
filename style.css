@@ -130,10 +130,10 @@ input[type=date]{-webkit-appearance:none;appearance:none}
 .rg{display:flex;align-items:center;gap:10px;font-size:calc(12.5px*var(--z));color:var(--mut)}.rg input[type=range]{flex:1;min-width:0;min-height:44px;margin:-6px 0;padding:0;border:0;background:none;accent-color:var(--a)}
 
 /* ล็อกอิน */
-.gate{--w:400px;min-height:100vh;min-height:100dvh;text-align:center;padding-top:calc(24px + var(--st));padding-bottom:calc(26px + env(safe-area-inset-bottom))}
-.lg{margin:auto}.lg .lgo{width:140px;height:140px;margin:auto;animation:float 5s ease-in-out infinite alternate}@keyframes float{to{transform:translateY(-9px)}}.lg h1{font-size:calc(26px*var(--z));line-height:1.25;margin-top:20px}
-.login{display:flex;flex-direction:column;gap:12px;overflow-wrap:anywhere}.login .mut{font-size:calc(13px*var(--z))}
-.ggl{min-height:48px;border-radius:24px;color:var(--ink);background:rgb(var(--gl));font-size:calc(16.5px*var(--z));box-shadow:inset 0 1px .5px var(--rim),0 0 0 .5px var(--edge),0 8px 26px -4px #4a0f1940}.ggl svg{width:20px;height:20px}
+.area{margin-top:4px}.area span{display:inline-block}.for{font-size:calc(13px*var(--z))}.gate{--w:400px;min-height:100vh;min-height:100dvh;text-align:center;padding-top:calc(24px + var(--st));padding-bottom:calc(26px + env(safe-area-inset-bottom))}
+.lg{margin:auto auto 0}.lg .lgo{width:140px;height:140px;margin:auto;animation:float 5s ease-in-out infinite alternate}@keyframes float{to{transform:translateY(-9px)}}.lg h1{font-size:calc(23px*var(--z));line-height:1.25;margin-top:20px}
+.login{margin:30px 0 auto;display:flex;flex-direction:column;gap:12px;overflow-wrap:anywhere}.login .mut{font-size:calc(13px*var(--z))}
+.gate .ggl,.gate .kid{min-height:46px;border-radius:23px;color:#fff;font-size:calc(14px*var(--z))}.gate .ggl{background:linear-gradient(#b3243f,#6f0c1e);box-shadow:inset 0 1px .5px #fff9,0 8px 20px -8px #6f0c1e}.gate .kid{background:linear-gradient(#468212,#2f640b);box-shadow:inset 0 1px .5px #fff9,0 8px 20px -8px #2f640b}.ggl i{flex:none;display:grid;place-items:center;width:25px;height:25px;border-radius:50%;background:#fff}.ggl svg{width:16px;height:16px}
 
 /* หน้าต่างและแผ่นเลื่อนขึ้น */
 dialog{border:0;border-radius:32px;padding:22px 20px 18px;width:min(320px,calc(100vw - 40px));text-align:center;color:var(--ink);background:var(--sheet);box-shadow:inset 0 1px .5px var(--rim),0 0 0 .5px var(--edge),0 20px 60px #0005}dialog::backdrop{background:#1a0a0e73}dialog .btn{margin-top:10px}dialog p{margin-top:6px;overflow-wrap:anywhere}dialog h2{overflow-wrap:anywhere}dialog .ico{font-size:30px;line-height:1.2;margin:0 0 4px}dialog .ico img{width:60px;height:60px}

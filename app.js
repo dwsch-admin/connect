@@ -1,12 +1,12 @@
 import { DRAW } from "./glyphs.js?v=5";
-import { EN } from "./en.js?v=8";
+import { EN } from "./en.js?v=9";
 /* รัก D Connect: หน้ารวมระบบของโรงเรียนดงสว่างวิทยา */
 /* ภาษา: _("ข้อความไทย") คืนคำอังกฤษจาก en.js เมื่อเลือก English ถ้าไม่มีคำแปลใช้ไทย ชื่อที่คนกรอกใช้ช่อง en ของข้อมูลนั้น */
 const en = (() => { try { return localStorage.getItem("dwc-lang") === '"en"'; } catch { return false; } })(), LC = en ? "en-GB" : "th-TH";
 const _ = s => en && Object.prototype.hasOwnProperty.call(EN, s) ? EN[s] : s, tr = (a, b) => en ? b : a, called = x => en && x.en || x.name || "";
 const howMany = n => tr(n + " แอป", n + (n === 1 ? " app" : " apps"));
 document.documentElement.lang = tr("th", "en");
-const VERSION = "2026.12.26.7", NAME = _("รัก D Connect"), KIDNAME = _("รัก D Student");
+const VERSION = "2026.12.26.8", NAME = _("รัก D Connect"), KIDNAME = _("รัก D Student"), TEACHNAME = _("รัก D Teacher"); // NAME ใช้ก่อนเข้าสู่ระบบ
 const GROUPS = [["กลุ่มบริหารวิชาการ", "#2f7be8"], ["กลุ่มบริหารงบประมาณ", "#1f9c74"], ["กลุ่มบริหารงานบุคคล", "#7a4fd6"], ["กลุ่มบริหารกิจการนักเรียน", "#e0467f"], ["กลุ่มบริหารทั่วไป", "#f0892b"]];
 const ROLES = ["ผอ.", "รองผอ.", "ครู", "ครูผู้ช่วย", "ครูอัตราจ้าง", "บุคลากร"];
 const COLORS = [["b", _("ฟ้า")], ["p", _("ชมพู")], ["g", _("เขียว")], ["o", _("ส้ม")], ["v", _("ม่วง")]];
@@ -44,7 +44,7 @@ const byOrder = l => [...l].sort((a, b) => (a.order || 0) - (b.order || 0) || a.
 /* ---------- ชิ้นส่วนหน้าจอ ---------- */
 const sv = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const BACK = sv('<path d="M15 5l-7 7 7 7"/>'), DOWN = sv('<path d="M5 9l7 7 7-7"/>'), TICK = sv('<path d="M4 12.500l5.500 5.500L20 7" stroke-width="3"/>');
-const brand = () => `<button type="button" class="lgo glass" data-top aria-label="${_("กลับขึ้นบนสุด")}"><img src="logo.png" alt=""></button><span class="nm"><b>${state === "stu" ? KIDNAME + '<span class="beta">BETA</span>' : NAME}</b><small>${_("โรงเรียนดงสว่างวิทยา")}</small></span>`;
+const brand = () => `<button type="button" class="lgo glass" data-top aria-label="${_("กลับขึ้นบนสุด")}"><img src="logo.png" alt=""></button><span class="nm"><b>${state === "stu" ? KIDNAME + '<span class="beta">BETA</span>' : state === "in" ? TEACHNAME : NAME}</b><small>${_("โรงเรียนดงสว่างวิทยา")}</small></span>`;
 const top = (t, back, more = "") => back ? `<header class="hd sub"><a class="rb glass" href="${back}" aria-label="${_("กลับ")}">${BACK}</a><h1>${t}</h1>${more}</header>` : `<header class="hd">${brand()}</header><h1 class="big">${t}</h1>`;
 let lastY = 0, lastHash = null; // เปลี่ยนหน้าเท่านั้นจึงค่อย ๆ ปรากฏ
 /* จำตำแหน่งที่เลื่อนไว้: กลับมาหน้าที่ผ่านมาแล้วอยู่ที่เดิม หน้าที่เปิดใหม่เริ่มจากบนสุด */
@@ -66,7 +66,8 @@ const setSize = () => { const z = load("size", 1); document.documentElement.styl
 setSize();
 const THEMES = [["light", _("สว่าง")], ["dark", _("มืด")], ["auto", _("ตามเครื่อง")]], night = matchMedia("(prefers-color-scheme:dark)");
 const setTheme = () => { const v = load("theme", "light"), kid = document.documentElement.classList.contains("stu"); document.documentElement.classList.toggle("dark", !kid && (v === "dark" || v === "auto" && night.matches)); document.querySelector("meta[name=theme-color]")?.setAttribute("content", kid ? "#2a610a" : document.documentElement.classList.contains("dark") ? "#4a0714" : "#6d0c1f"); };
-const setKid = v => { const c = document.documentElement.classList; if (c.contains("stu") !== v) { c.toggle("stu", v); setTheme(); document.title = (v ? KIDNAME : NAME) + " " + _("โรงเรียนดงสว่างวิทยา"); document.querySelector("meta[name=apple-mobile-web-app-title]")?.setAttribute("content", v ? KIDNAME : NAME); } };
+const setKid = v => { const c = document.documentElement.classList; if (c.contains("stu") !== v) { c.toggle("stu", v); setTheme(); }
+  const n = v ? KIDNAME : state === "in" ? TEACHNAME : NAME; document.title = n + " " + _("โรงเรียนดงสว่างวิทยา"); document.querySelector("meta[name=apple-mobile-web-app-title]")?.setAttribute("content", n); };
 setTheme(); night.addEventListener?.("change", setTheme);
 /* ความใสของกระจก 0 ทึบ ถึง 100 ใส และความเข้มของสีกลุ่มงานที่ตามกัน (l = โหมดสว่าง, d = โหมดมืด) */
 const setClear = v => { const c = Math.max(0, Math.min(100, Number.isFinite(+v) ? +v : 45)) / 100, st = document.documentElement.style; st.setProperty("--cl", c); [["l1", 48, 42], ["l2", 20, 18], ["l3", 24, 22], ["d1", 62, 52], ["d2", 25, 23], ["d3", 32, 29]].forEach(([k, a, b]) => st.setProperty("--" + k, (a - b * c).toFixed(1) + "%")); };
@@ -189,9 +190,9 @@ const getPosts = async f => !f && cache.posts || await (flying ||= within(state 
 
 /* ---------- หน้าของทุกคน ---------- */
 async function home(live) {
-  if (!cache.apps) wait(NAME, "", "#/");
+  if (!cache.apps) wait(TEACHNAME, "", "#/");
   let apps, posts;
-  try { [apps, posts] = await Promise.all([getApps(), getPosts()]); apps = [...apps, ZONEAPP]; } catch (e) { if (live()) broken(NAME, "", "#/", e); return; }
+  try { [apps, posts] = await Promise.all([getApps(), getPosts()]); apps = [...apps, ZONEAPP]; } catch (e) { if (live()) broken(TEACHNAME, "", "#/", e); return; }
   if (!live()) return;
   const favs = load("fav-" + user.email, []).map(id => apps.find(a => a.id === id && a.show)).filter(Boolean);
   const p = current(posts)[0], teach = /^ครู/.test(me.role), shown = apps.filter(a => a.show);
@@ -674,7 +675,7 @@ function codePage() {
 
 /* ---------- เข้าสู่ระบบ ---------- */
 const G = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23 12.300c0-.8-.1-1.500-.2-2.300H12v4.500h6.200a5.300 5.300 0 0 1-2.300 3.500v2.900h3.700c2.200-2 3.400-5 3.400-8.600z"/><path fill="#34A853" d="M12 23.500c3.100 0 5.700-1 7.600-2.800l-3.700-2.900c-1 .7-2.300 1.100-3.900 1.100-3 0-5.500-2-6.400-4.700H1.800v3a11.500 11.500 0 0 0 10.200 6.300z"/><path fill="#FBBC05" d="M5.600 14.200a6.900 6.900 0 0 1 0-4.400v-3H1.800a11.500 11.500 0 0 0 0 10.400z"/><path fill="#EA4335" d="M12 5.100c1.700 0 3.200.6 4.400 1.700l3.300-3.300A11.500 11.500 0 0 0 1.800 6.800l3.800 3C6.500 7.100 9 5.100 12 5.100z"/></svg>';
-const card = html => { lastHash = null; paint(`<main class="gate"><div class="lg"><span class="lgo glass"><img src="logo.png" alt="${_("ตราโรงเรียนดงสว่างวิทยา")}"></span><h1>${state === "shut" ? KIDNAME : NAME}</h1><p>${_("โรงเรียนดงสว่างวิทยา")}</p></div><div class="login">${html}</div></main>`); };
+const card = html => { lastHash = null; paint(`<main class="gate"><div class="lg"><span class="lgo glass"><img src="logo.png" alt="${_("ตราโรงเรียนดงสว่างวิทยา")}"></span><h1>${state === "shut" ? KIDNAME : NAME}</h1><p>${_("โรงเรียนดงสว่างวิทยา")}</p><p class="mut area">${_("<span>สำนักงานเขตพื้นที่การศึกษามัธยมศึกษา</span> <span>อุบลราชธานี อำนาจเจริญ</span>")}</p></div><div class="login">${html}</div></main>`); };
 function gate() {
   const code = state === "out" && location.hash === "#/student"; setKid(code || state === "shut"); if (code) return codePage();
   if (state === "shut") { card(`<h2>${_("รหัสนี้ใช้ไม่ได้แล้ว")}</h2><p>${_("ครูอาจเปลี่ยนรหัส หรือปิดการเข้าใช้ชั่วคราว")}</p><button type="button" class="btn" id="other">${_("ใส่รหัสใหม่")}</button><button type="button" class="btn sec" id="again">${_("ลองใหม่")}</button>`); $("#other").onclick = async () => { try { history.replaceState(null, "", "#/student"); await within(api.leave()); } catch (e) { tell(`<p>${why(e)}</p>`); } }; $("#again").onclick = () => enter(user); return; }
@@ -685,7 +686,7 @@ function gate() {
     $("#other").onclick = () => api.leave(); $("#again").onclick = () => enter(user); return;
   }
   const ua = navigator.userAgent, line = /\bLine\//i.test(ua), inApp = line || /FBAN|FBAV|Instagram|MessengerLite/i.test(ua);
-  card(`${inApp ? `<p>${_("หน้านี้เปิดอยู่ในแอปอื่น Google จึงไม่ให้เข้าสู่ระบบ")}</p>${line ? `<a class="btn" href="${esc(location.origin + location.pathname)}?openExternalBrowser=1">${_("เปิดในเบราว์เซอร์")}</a>` : _("<p>ให้เปิดลิงก์นี้ใน Safari หรือ Chrome</p>")}` : '<button class="btn glass ggl" id="in">' + G + _("เข้าสู่ระบบด้วย Google</button><p class=\"mut\">สำหรับครูและบุคลากรที่มีชื่อในระบบ<br>เข้าไม่ได้ ติดต่อไลน์ครูอนันต์ธวัฒน์</p>")}<p class="err" id="err" role="alert"></p><a class="btn sec" href="#/student">${_("สำหรับนักเรียน")}</a>`);
+  card(`${inApp ? `<p>${_("หน้านี้เปิดอยู่ในแอปอื่น Google จึงไม่ให้เข้าสู่ระบบ")}</p>${line ? `<a class="btn" href="${esc(location.origin + location.pathname)}?openExternalBrowser=1">${_("เปิดในเบราว์เซอร์")}</a>` : _("<p>ให้เปิดลิงก์นี้ใน Safari หรือ Chrome</p>")}` : `<h2 class="for">${_("สำหรับครู")}</h2><button class="btn ggl" id="in"><i>${G}</i>${_("เข้าสู่ระบบด้วย Google")}</button>`}<p class="err" id="err" role="alert"></p><a class="btn kid" href="#/student">${_("สำหรับนักเรียน")}</a>`);
   if ($("#in")) $("#in").onclick = async e => {
     const b = e.currentTarget, err = $("#err"); b.disabled = true; err.textContent = "";
     try { await api.signIn(); } catch (x) { const c = x && x.code || ""; console.warn(c); err.textContent = /popup-closed|cancelled/.test(c) ? "" : /popup-blocked/.test(c) ? _("เบราว์เซอร์ปิดกั้นหน้าต่าง Google ให้อนุญาตป๊อปอัปแล้วกดอีกครั้ง") : /network/.test(c) ? _("ไม่มีอินเทอร์เน็ต") : /user-disabled/.test(c) ? _("บัญชีนี้ถูกปิดการใช้งาน") : _("เข้าสู่ระบบไม่ได้ ลองใหม่อีกครั้ง"); }
