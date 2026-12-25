@@ -6,7 +6,7 @@ const en = (() => { try { return localStorage.getItem("dwc-lang") === '"en"'; } 
 const _ = s => en && Object.prototype.hasOwnProperty.call(EN, s) ? EN[s] : s, tr = (a, b) => en ? b : a, called = x => en && x.en || x.name || "";
 const howMany = n => tr(n + " แอป", n + (n === 1 ? " app" : " apps"));
 document.documentElement.lang = tr("th", "en");
-const VERSION = "2026.12.26.9", NAME = _("รัก D Connect"), KIDNAME = _("รัก D Student"), TEACHNAME = _("รัก D Teacher"); // NAME ใช้ก่อนเข้าสู่ระบบ
+const VERSION = "2026.12.26.10", NAME = _("รัก D Connect"), KIDNAME = _("รัก D Student"), TEACHNAME = _("รัก D Teacher"); // NAME ใช้ก่อนเข้าสู่ระบบ
 const GROUPS = [["กลุ่มบริหารวิชาการ", "#2f7be8"], ["กลุ่มบริหารงบประมาณ", "#1f9c74"], ["กลุ่มบริหารงานบุคคล", "#7a4fd6"], ["กลุ่มบริหารกิจการนักเรียน", "#e0467f"], ["กลุ่มบริหารทั่วไป", "#f0892b"]];
 const ROLES = ["ผอ.", "รองผอ.", "ครู", "ครูผู้ช่วย", "ครูอัตราจ้าง", "บุคลากร"];
 const COLORS = [["b", _("ฟ้า")], ["p", _("ชมพู")], ["g", _("เขียว")], ["o", _("ส้ม")], ["v", _("ม่วง")]];
@@ -122,8 +122,8 @@ const nowText = d => { const z = n => String(n).padStart(2, "0"), h = z(d.getHou
 const setDay = () => { const c = $(".day"), d = new Date(); if (!c) return; c.style.setProperty("--d", DAYS[d.getDay()]); $("[data-hi]", c).textContent = hello(d); const s = $("small", c), x = nowText(d); if (s.dataset.x !== x) { s.dataset.x = x; s.innerHTML = x; } };
 /* ขึ้นวันใหม่ทั้งที่เปิดค้างไว้: วาดหน้าใหม่ ผลตรวจเขตกลับเป็นยังไม่ตรวจ */
 const nowTurn = () => thai(Date.now()).getUTCHours() < 12 ? "am" : "pm", slot = () => today() + nowTurn(); // ตรวจเขตวันละ 2 รอบ แบ่งที่เที่ยงวัน
-let dayNow = slot(), kidTurn = nowTurn(), tview = kidTurn;
-const newDay = () => { if (dayNow === slot()) return; if (dirty() || document.querySelector("dialog")) return; dayNow = slot(); kidTurn = tview = nowTurn(); if (on()) route(); };
+let dayNow = slot(), kidTurn = nowTurn(), tview = "am"; // ครูเปิดมาที่เช้าวันนี้เสมอ
+const newDay = () => { if (dayNow === slot()) return; if (dirty() || document.querySelector("dialog")) return; dayNow = slot(); kidTurn = nowTurn(); tview = "am"; if (on()) route(); };
 (function beat() { setTimeout(() => { setDay(); newDay(); beat(); }, 60050 - Date.now() % 60000); })();
 /* แตะการ์ดชื่อ: หัวใจเล็ก ๆ ลอยขึ้น ครั้งละ 1 ดวง */
 const LOVE = ["#ff4f86", "#e5304f", "#ff86b3", "#f5b82e"];
@@ -722,6 +722,7 @@ function route() {
   if (was && location.hash === lastHash) return; // ปิดแผ่นแล้วหน้าเดิมยังอยู่ ไม่ต้องวาดใหม่
   const [, page = "", id = ""] = location.hash.split("/"); let key = ""; try { key = decodeURIComponent(id); } catch { }
   if (state === "stu" && page !== "request") return (KIDS[page] || stuHome)(live, key);
+  if (page !== "zone" && page !== "seen") tview = "am"; // กลับจากหน้าดูผลยังอยู่รอบเดิม
   if (ADMIN[page]) return me.admin ? ADMIN[page](live, key) : go("#/");
   if (page === "zone") return result(live);
   if (page === "news") return news(live);
