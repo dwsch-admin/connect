@@ -6,7 +6,7 @@ const en = (() => { try { return localStorage.getItem("dwc-lang") === '"en"'; } 
 const _ = s => en && Object.prototype.hasOwnProperty.call(EN, s) ? EN[s] : s, tr = (a, b) => en ? b : a, called = x => en && x.en || x.name || "";
 const howMany = n => tr(n + " ระบบ", n + (n === 1 ? " app" : " apps"));
 document.documentElement.lang = tr("th", "en");
-const VERSION = "2026.12.26.4", NAME = _("รัก D Connect");
+const VERSION = "2026.12.26.5", NAME = _("รัก D Connect");
 const GROUPS = [["กลุ่มบริหารวิชาการ", "#2f7be8"], ["กลุ่มบริหารงบประมาณ", "#1f9c74"], ["กลุ่มบริหารงานบุคคล", "#7a4fd6"], ["กลุ่มบริหารกิจการนักเรียน", "#e0467f"], ["กลุ่มบริหารทั่วไป", "#f0892b"]];
 const ROLES = ["ผอ.", "รองผอ.", "ครู", "ครูผู้ช่วย", "ครูอัตราจ้าง", "บุคลากร"];
 const COLORS = [["b", _("ฟ้า")], ["p", _("ชมพู")], ["g", _("เขียว")], ["o", _("ส้ม")], ["v", _("ม่วง")]];
@@ -46,7 +46,7 @@ const BACK = sv('<path d="M15 5l-7 7 7 7"/>'), DOWN = sv('<path d="M5 9l7 7 7-7"
 const brand = `<button type="button" class="lgo glass" data-top aria-label="${_("กลับขึ้นบนสุด")}"><img src="logo.png" alt=""></button><span class="nm"><b>${NAME}</b><small>${_("โรงเรียนดงสว่างวิทยา")}</small></span>`;
 const top = (t, back, more = "") => back ? `<header class="hd sub"><a class="rb glass" href="${back}" aria-label="${_("กลับ")}">${BACK}</a><h1>${t}</h1>${more}</header>` : `<header class="hd">${brand}</header><h1 class="big">${t}</h1>`;
 let lastHash = null; // เปลี่ยนหน้าเท่านั้นจึงค่อย ๆ ปรากฏ
-const paint = (html, tab) => { $app.innerHTML = html; setTab(tab); shrink(); if (state === "in" && lastHash !== location.hash) { lastHash = location.hash; const m = $("main"); m?.classList.add("in"); setTimeout(() => m?.classList.remove("in"), 800); } showBadges(); scrollTo(0, 0); };
+const paint = (html, tab) => { $app.innerHTML = html; setTab(tab); shrink(); if (state === "in" && lastHash !== location.hash) { lastHash = location.hash; const m = $("main"); m?.classList.add("in"); setTimeout(() => m?.classList.remove("in"), 800); } showBadges(); if (scrollY) scrollTo(0, 0); };
 /* ค่าที่ครูแต่ละคนตั้งไว้ในเครื่องนี้ */
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem("dwc-" + k)) ?? d; } catch { return d; } };
 const keep = (k, v) => { try { localStorage.setItem("dwc-" + k, JSON.stringify(v)); } catch { } };
@@ -59,19 +59,9 @@ setTheme(); night.addEventListener?.("change", setTheme);
 /* ความใสของกระจก 0 ทึบ ถึง 100 ใส และความเข้มของสีกลุ่มงานที่ตามกัน (l = โหมดสว่าง, d = โหมดมืด) */
 const setClear = v => { const c = Math.max(0, Math.min(100, Number.isFinite(+v) ? +v : 45)) / 100, st = document.documentElement.style; st.setProperty("--cl", c); [["l1", 48, 42], ["l2", 20, 18], ["l3", 24, 22], ["d1", 62, 52], ["d2", 25, 23], ["d3", 32, 29]].forEach(([k, a, b]) => st.setProperty("--" + k, (a - b * c).toFixed(1) + "%")); };
 setClear(load("clear", 45));
-/* iPhone ที่เปิดเต็มจอแต่แจ้งระยะนาฬิกาเป็น 0: เว้นพื้นที่ notch เองเสมอ ไม่ว่าจอที่แจ้งมาจะสูงเท่าไร */
-let screenInfo = "";
-const cap = document.createElement("div"); cap.id = "cap"; document.body.prepend(cap);
-const notch = document.createElement("div"); notch.style.cssText = "position:fixed;visibility:hidden;pointer-events:none;width:0;height:env(safe-area-inset-top,0px)"; document.body.append(notch);
-const setNotch = () => {
-  const h = Math.max(screen.width, screen.height), w = Math.min(screen.width, screen.height), env = notch.offsetHeight, full = innerHeight > h - 20;
-  const phone = "standalone" in navigator && w < 500, app = navigator.standalone === true || matchMedia("(display-mode:standalone),(display-mode:fullscreen)").matches;
-  const bad = phone && innerHeight > innerWidth && env < 20 && (app || full), r = document.documentElement;
-  r.classList.toggle("nost", bad && !full); r.classList.toggle("webapp", phone && app);
-  bad ? r.style.setProperty("--st", (h < 800 ? 20 : [812, 844, 896, 926].includes(h) ? 50 : h === 852 || h === 932 ? 59 : h === 912 ? 68 : 62) + "px") : r.style.removeProperty("--st");
-  screenInfo = phone ? ` · ${h}/${innerHeight}/${env}/${app ? 1 : 0}` : "";
-};
-setNotch(); addEventListener("resize", setNotch); addEventListener("pageshow", () => setTimeout(setNotch, 300)); document.addEventListener("visibilitychange", () => setTimeout(setNotch, 300));
+/* เลขจอท้าย version ใช้ตรวจปัญหาแถบบนของ iPhone (สูงจอ/สูงแอป/ระยะนาฬิกา/เปิดจากไอคอน) เอาออกเมื่อผู้ใช้ยืนยันว่าหาย */
+const notch = document.createElement("div"); notch.style.cssText = "position:absolute;visibility:hidden;pointer-events:none;width:0;height:env(safe-area-inset-top,0px)"; document.body.append(notch);
+const screenInfo = () => "standalone" in navigator && Math.min(screen.width, screen.height) < 500 ? ` · ${Math.max(screen.width, screen.height)}/${innerHeight}/${notch.offsetHeight}/${navigator.standalone ? 1 : 0}` : "";
 /* แถบบอกเมื่อเน็ตหลุด */
 const net = Object.assign(document.createElement("div"), { id: "net", hidden: true }); net.setAttribute("role", "status"); document.body.append(net);
 const setNet = () => { net.hidden = navigator.onLine; net.textContent = navigator.onLine ? "" : _("ไม่มีอินเทอร์เน็ต"); };
@@ -256,7 +246,7 @@ function account() {
 ${me.admin ? box([["#/requests", "🔔", _("การแจ้งเตือน")], ["#/posts", "📣", _("ประกาศ")], ["#/people", "🧑‍🏫", _("จัดการผู้ใช้งาน")], ["#/apps", "🧩", _("จัดการระบบ")], ["#/log", "🕘", "Log"], ["#/backup", "☁️", _("สำรองข้อมูล")]], _("สำหรับผู้ดูแล")) : ""}
 ${box([["#/request/me", "🛠️", _("แจ้งปัญหา")], ["#/mine", "📨", _("เรื่องที่แจ้ง")], ["how", "📖", _("วิธีใช้งาน")], ["pin", "📱", _("ไอคอนหน้าจอ")], ["pc", "💻", _("ใช้บนคอม")], ["#/set", "⚙️", _("ตั้งค่า")]])}
 <button class="btn sec" id="bye">${_("ออกจากระบบ")}</button>
-<p class="by">version ${VERSION}${screenInfo}</p></main>`, "#/me");
+<p class="by">version ${VERSION}${screenInfo()}</p></main>`, "#/me");
   checkBadges();
   $("#pin").onclick = () => tell(_("<h2>เพิ่มไอคอนไว้หน้าจอมือถือ</h2>") + PIN);
   $("#how").onclick = guide;
