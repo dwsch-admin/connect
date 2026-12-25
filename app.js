@@ -1,6 +1,6 @@
-import { DRAW } from "./glyphs.js?v=2";
+import { DRAW } from "./glyphs.js?v=3";
 /* รัก D connect: หน้ารวมระบบของโรงเรียนดงสว่างวิทยา */
-const VERSION = "2026.12.25.5", NAME = "รัก D connect";
+const VERSION = "2026.12.25.6", NAME = "รัก D connect";
 const GROUPS = [["กลุ่มบริหารวิชาการ", "#2f7be8"], ["กลุ่มบริหารงบประมาณ", "#1f9c74"], ["กลุ่มบริหารงานบุคคล", "#7a4fd6"], ["กลุ่มบริหารกิจการนักเรียน", "#e0467f"], ["กลุ่มบริหารทั่วไป", "#f0892b"]];
 const ROLES = ["ผอ.", "รองผอ.", "ครู", "ครูผู้ช่วย", "ครูอัตราจ้าง", "บุคลากร"];
 const COLORS = [["b", "ฟ้า"], ["p", "ชมพู"], ["g", "เขียว"], ["o", "ส้ม"], ["v", "ม่วง"]];
@@ -519,8 +519,8 @@ function tick(now) {
   const W = nav.offsetWidth, H = nav.offsetHeight; if (!W) { run = false; return; }
   const dt = Math.min(.032, Math.max(.001, (now - then) / 1000)), h = dt / 4, w = (W - 8) / 4, to = d?.on ? d.i : goal; then = now;
   for (let i = 0; i < 4; i++) {
-    vx += ((d?.on ? 420 : 190) * (to - px) - (d?.on ? 34 : 20) * vx) * h; px += vx * h;
-    const up = d?.on || Math.abs(to - px) > .06 || Math.abs(vx) > .5 ? 1 : 0; vl += ((up ? 300 : 130) * (up - lift) - (up ? 30 : 19) * vl) * h; lift += vl * h;
+    vx += ((d?.on ? 1000 : 480) * (to - px) - (d?.on ? 53 : 32) * vx) * h; px += vx * h;
+    const up = d?.on || Math.abs(to - px) > .06 || Math.abs(vx) > .5 ? 1 : 0; vl += ((up ? 750 : 380) * (up - lift) - (up ? 46 : 33) * vl) * h; lift += vl * h;
   }
   if (calm.matches) { px = to; vx = lift = vl = 0; }
   const L = Math.max(0, Math.min(1.15, lift)), q = Math.min(1, Math.abs(vx) / 9), lw = w * (1 + .2 * L + .2 * q), lh = H - 8 + (24 - 7 * q) * L, c = 4 + px * w + w / 2, x = c - lw / 2, y = (H - lh) / 2;
@@ -532,7 +532,7 @@ function tick(now) {
 }
 const spot = e => { const b = nav.getBoundingClientRect(); return Math.max(-.12, Math.min(3.12, (e.clientX - b.left - 4) / ((b.width - 8) / 4) - .5)); };
 const pick = k => { const h = TABS.find(t => t[0] === k)[3]; kick(); if (h) { if (location.hash === h || h === "#/" && !location.hash) { if (scrollY > 8) scrollTo({ top: 0, behavior: calm.matches ? "auto" : "smooth" }); else route(); } else location.hash = h; } else openCheck(); };
-nav.onpointerdown = e => { if (e.button) return; const m = d = { x: e.clientX, i: spot(e), on: false }; m.t = setTimeout(() => { if (d === m) { m.on = true; kick(); } }, 170); };
+nav.onpointerdown = e => { if (e.button) return; const m = d = { x: e.clientX, i: spot(e), on: false }; m.t = setTimeout(() => { if (d === m) { m.on = true; kick(); } }, 120); };
 addEventListener("pointermove", e => { if (!d) return; d.i = spot(e); if (!d.on && Math.abs(e.clientX - d.x) < 5) return; d.on = true; kick(); });
 addEventListener("pointerup", () => { if (!d) return; clearTimeout(d.t); const m = d; d = null; if (m.on) { skip = true; setTimeout(() => skip = false, 60); pick(TABS[Math.max(0, Math.min(3, Math.round(m.i)))][0]); } });
 addEventListener("pointercancel", () => { if (d) clearTimeout(d.t); d = null; kick(); });
