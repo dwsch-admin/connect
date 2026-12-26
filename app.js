@@ -1,12 +1,12 @@
 import { DRAW } from "./glyphs.js?v=6";
-import { EN } from "./en.js?v=11";
+import { EN } from "./en.js?v=12";
 /* รัก D Connect: หน้ารวมระบบของโรงเรียนดงสว่างวิทยา */
 /* ภาษา: _("ข้อความไทย") คืนคำอังกฤษจาก en.js เมื่อเลือก English ถ้าไม่มีคำแปลใช้ไทย ชื่อที่คนกรอกใช้ช่อง en ของข้อมูลนั้น */
 const en = (() => { try { return localStorage.getItem("dwc-lang") === '"en"'; } catch { return false; } })(), LC = en ? "en-GB" : "th-TH";
 const _ = s => en && Object.prototype.hasOwnProperty.call(EN, s) ? EN[s] : s, tr = (a, b) => en ? b : a, called = x => en && x.en || x.name || "";
 const howMany = n => tr(n + " แอป", n + (n === 1 ? " app" : " apps"));
 document.documentElement.lang = tr("th", "en");
-const VERSION = "2026.12.26.12", NAME = _("รัก D Connect"), KIDNAME = _("รัก D Student"), TEACHNAME = _("รัก D Teacher"); // NAME ใช้ก่อนเข้าสู่ระบบ
+const VERSION = "2026.12.26.13", NAME = _("รัก D Connect"), KIDNAME = _("รัก D Student"), TEACHNAME = _("รัก D Teacher"); // NAME ใช้ก่อนเข้าสู่ระบบ
 const GROUPS = [["กลุ่มบริหารวิชาการ", "#2f7be8"], ["กลุ่มบริหารงบประมาณ", "#1f9c74"], ["กลุ่มบริหารงานบุคคล", "#7a4fd6"], ["กลุ่มบริหารกิจการนักเรียน", "#e0467f"], ["กลุ่มบริหารทั่วไป", "#f0892b"]];
 const ROLES = ["ผอ.", "รองผอ.", "ครู", "ครูผู้ช่วย", "ครูอัตราจ้าง", "บุคลากร"];
 const COLORS = [["b", _("ฟ้า")], ["p", _("ชมพู")], ["g", _("เขียว")], ["o", _("ส้ม")], ["v", _("ม่วง")]];
@@ -44,8 +44,13 @@ const byOrder = l => [...l].sort((a, b) => (a.order || 0) - (b.order || 0) || a.
 /* ---------- ชิ้นส่วนหน้าจอ ---------- */
 const sv = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const NEXT = sv('<path d="M9 5l7 7-7 7"/>'), BACK = sv('<path d="M15 5l-7 7 7 7"/>'), DOWN = sv('<path d="M5 9l7 7 7-7"/>'), TICK = sv('<path d="M4 12.500l5.500 5.500L20 7" stroke-width="3"/>');
-const brand = () => `<button type="button" class="lgo glass" data-top aria-label="${_("กลับขึ้นบนสุด")}"><img src="logo.png" alt=""></button><span class="nm"><b>${state === "stu" ? KIDNAME + '<span class="beta">BETA</span>' : state === "in" ? TEACHNAME : NAME}</b><small>${_("โรงเรียนดงสว่างวิทยา")}</small></span>`;
-const top = (t, back, more = "") => back ? `<header class="hd sub"><a class="rb glass" href="${back}" aria-label="${_("กลับ")}">${BACK}</a><h1>${t}</h1>${more}</header>` : `<header class="hd">${brand()}</header><h1 class="big">${t}</h1>`;
+/* ตราและชื่อโรงเรียน: กดแล้วกลับหน้าหลักเสมอ */
+const homeLogo = () => `<a class="lgo sm" href="#/" data-home aria-label="${_("กลับหน้าหลัก")}"><img src="logo.png" alt=""></a>`;
+const brand = () => `<a class="brd" href="#/" data-home aria-label="${_("กลับหน้าหลัก")}"><span class="lgo glass"><img src="logo.png" alt=""></span><span class="nm"><b>${state === "stu" ? KIDNAME + '<span class="beta">BETA</span>' : state === "in" ? TEACHNAME : NAME}</b><small><span>${_("โรงเรียนดงสว่างวิทยา")} ·</span> <span>${_("สพม. อุบลราชธานี อำนาจเจริญ")}</span></small></span></a>`;
+/* การ์ดประกาศหน้าแรก: คำว่าประกาศ หัวเรื่อง แล้วเนื้อหาไม่เกิน 3 บรรทัด แสดงเฉพาะเรื่องที่ปักหมุดกับเรื่องล่าสุด */
+const newsCard = (p, href) => `<a class="box news nw" href="${href}">${icon({ icon: "📣" }, 0, "s")}<span><span class="kd">${_("ประกาศ")}</span>${p.pin ? _("<em>ปักหมุด</em>") : fresh(p.at) ? _("<em>ใหม่</em>") : ""}<b>${esc(p.title)}</b>${p.body ? `<small>${esc(p.body.trim().replace(/\s*\n\s*/g, "\n"))}</small>` : ""}</span></a>`;
+const newsCards = (posts, href) => { const l = current(posts), last = Math.max(...l.map(p => p.at)); return l.filter(p => p.pin || p.at === last).map(p => newsCard(p, href)).join(""); };
+const top = (t, back, more = "") => back ? `<header class="hd sub"><a class="rb glass" href="${back}" aria-label="${_("กลับ")}">${BACK}</a><h1>${t}</h1>${more}${homeLogo()}</header>` : `<header class="hd">${brand()}</header><h1 class="big">${t}</h1>`;
 let lastY = 0, lastHash = null; // เปลี่ยนหน้าเท่านั้นจึงค่อย ๆ ปรากฏ
 /* จำตำแหน่งที่เลื่อนไว้: กลับมาหน้าที่ผ่านมาแล้วอยู่ที่เดิม หน้าที่เปิดใหม่เริ่มจากบนสุด */
 history.scrollRestoration = "manual";
@@ -117,31 +122,31 @@ const face = big => `<span class="ava${big ? " big" : ""}">${user.photo && safe(
 const bareName = n => (n || "").trim().replace(/^(นางสาว|นาง|นาย|น\.ส\.|ว่าที่\s?ร\.?ต\.?(หญิง)?|ดร\.|(?:mr|mrs|miss|ms|dr)\b\.?)\s*/i, "");
 /* การ์ดทักทาย: วันเวลาและสีประจำวัน เปลี่ยนเองทุกนาที */
 const DAYS = ["#e5383b", "#f2c200", "#f06aa6", "#2fa866", "#f58220", "#3aa5ea", "#8a56cf"];
-const hello = d => { const k = d.getHours() < 12 ? 0 : d.getHours() < 17 ? 1 : 2; return tr(["สวัสดีตอนเช้า", "สวัสดีตอนบ่าย", "สวัสดีตอนเย็น"][k], ["Good morning,", "Good afternoon,", "Good evening,"][k]); };
-const nowText = d => { const z = n => String(n).padStart(2, "0"), h = z(d.getHours()), m = z(d.getMinutes()); return tr(`วัน${["อาทิตย์", "จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์"][d.getDay()]}ที่ ${d.getDate()} ${d.toLocaleDateString("th-TH", { month: "long" })} พ.ศ. ${d.getFullYear() + 543} <i>เวลา ${h}.${m} น.</i>`, `${d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" })} <i>· ${h}:${m}</i>`); };
+const hello = d => { const k = d.getHours() < 12 ? 0 : d.getHours() < 17 ? 1 : 2; return tr(["สวัสดีตอนเช้า", "สวัสดีตอนบ่าย", "สวัสดีตอนเย็น"][k], ["Good morning", "Good afternoon", "Good evening"][k]) + " " + ["🌤️", "☀️", "🌙"][k]; };
+const nowText = d => { const z = n => String(n).padStart(2, "0"), h = z(d.getHours()), m = z(d.getMinutes()); return tr(`วัน${["อาทิตย์", "จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์"][d.getDay()]}ที่ ${d.getDate()} ${d.toLocaleDateString("th-TH", { month: "long" })} พ.ศ. ${d.getFullYear() + 543} <i>เวลา ${h}.${m} น.</i>`, `${d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" })} <i>· ${d.getHours() % 12 || 12}:${m} ${d.getHours() < 12 ? "AM" : "PM"}</i>`); };
 const setDay = () => { const c = $(".day"), d = new Date(); if (!c) return; c.style.setProperty("--d", DAYS[d.getDay()]); $("[data-hi]", c).textContent = hello(d); const s = $("small", c), x = nowText(d); if (s.dataset.x !== x) { s.dataset.x = x; s.innerHTML = x; } };
 /* ขึ้นวันใหม่ทั้งที่เปิดค้างไว้: วาดหน้าใหม่ ผลตรวจเขตกลับเป็นยังไม่ตรวจ */
 const nowTurn = () => thai(Date.now()).getUTCHours() < 12 ? "am" : "pm", slot = () => today() + nowTurn(); // ตรวจเขตวันละ 2 รอบ แบ่งที่เที่ยงวัน
 let dayNow = slot(), kidTurn = nowTurn(), tview = "am"; // ครูเปิดมาที่เช้าวันนี้เสมอ
 const newDay = () => { if (dayNow === slot()) return; if (dirty() || document.querySelector("dialog")) return; dayNow = slot(); kidTurn = nowTurn(); tview = "am"; if (on()) route(); };
 (function beat() { setTimeout(() => { setDay(); newDay(); beat(); }, 60050 - Date.now() % 60000); })();
-/* แตะการ์ดชื่อ: หัวใจเล็ก ๆ ลอยขึ้น ครั้งละ 1 ดวง */
-const LOVE = ["#ff4f86", "#e5304f", "#ff86b3", "#f5b82e"];
+/* แตะการ์ดชื่อ: หัวใจเล็ก ๆ ลอยขึ้น ครั้งละ 1 ดวง เปลี่ยนสีไปเรื่อย ๆ ม่วง ฟ้า คราม เขียว เหลือง แสด แดง */
+const LOVE = ["#b04df2", "#35b6ff", "#4a4fe0", "#2fbf6b", "#ffc81a", "#ff8a1f", "#ff2f45"]; let loves = 0;
 const RAIN = ["#ff3b5c", "#ff8a1f", "#ffc81a", "#2fbf6b", "#2f9bff", "#5a5cf0", "#b04df2"];
-function heart(e, hue) {
-  const o = document.createElement("div"), s = 15 + Math.random() * 6, dx = Math.random() * 44 - 22 + (typeof hue === "string" ? (RAIN.indexOf(hue) - 3) * 24 : 0); o.className = "love"; o.style.cssText = `left:${e.clientX - s / 2}px;top:${e.clientY - s}px;width:${s}px;color:${typeof hue === "string" ? hue : LOVE[Math.random() * LOVE.length | 0]}`;
+function heart(e) {
+  const o = document.createElement("div"), s = 15 + Math.random() * 6, dx = Math.random() * 44 - 22; o.className = "love"; o.style.cssText = `left:${e.clientX - s / 2}px;top:${e.clientY - s}px;width:${s}px;color:${LOVE[loves++ % LOVE.length]}`;
   o.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="#fff" stroke-width="1.6" d="M12 21C5.500 16.200 2 12.700 2 8.300 2 5.300 4.300 3 7.200 3c1.900 0 3.700 1 4.800 2.700C13.100 4 14.900 3 16.800 3 19.700 3 22 5.300 22 8.300c0 4.400-3.500 7.900-10 12.700z"/></svg>'; document.body.append(o);
   o.animate(calm.matches ? [{ opacity: 1 }, { opacity: 0 }] : [{ transform: "scale(.3)", opacity: 0 }, { transform: `translate(${dx * .3}px,-22px) scale(1.15)`, opacity: 1, offset: .2 }, { transform: `translate(${-dx * .4}px,-60px) rotate(${-dx / 2}deg)`, opacity: 1, offset: .6 }, { transform: `translate(${dx}px,-110px) scale(.85) rotate(${dx / 2}deg)`, opacity: 0 }], { duration: calm.matches ? 500 : 1300, easing: "ease-out" }).onfinish = () => o.remove();
 }
-/* ระบบครู: แตะแต่ละครั้งหัวใจลอยครบ 7 สีรุ้ง แตะติดกัน 5 ครั้ง (ห่างกันไม่เกิน 1.5 วินาที) มีสายรุ้งและพลุ */
+/* ระบบครู: แตะติดกัน 5 ครั้ง (ห่างกันไม่เกิน 1.5 วินาที) มีสายรุ้งเล็ก ๆ เหนือจุดที่แตะ และพลุ */
 let taps = 0, tapAt = 0;
 function joy(e) {
-  const at = { clientX: e.clientX, clientY: e.clientY }, now = Date.now(); taps = now - tapAt < 1500 ? taps + 1 : 1; tapAt = now;
-  RAIN.forEach((c, i) => setTimeout(() => heart(at, c), i * 45));
-  if (taps === 5) { taps = 0; rainbow(); fireworks(); }
+  const now = Date.now(); taps = now - tapAt < 1500 ? taps + 1 : 1; tapAt = now;
+  heart(e);
+  if (taps === 5) { taps = 0; rainbow(e); fireworks(); }
 }
-function rainbow() {
-  document.querySelector(".rbw")?.remove(); const o = document.createElement("div"); o.className = "rbw"; o.setAttribute("aria-hidden", "true");
+function rainbow(e) {
+  document.querySelector(".rbw")?.remove(); const o = document.createElement("div"); o.className = "rbw"; o.style.cssText = `left:${Math.max(10, Math.min(innerWidth - 130, e.clientX - 60))}px;top:${Math.max(6, e.clientY - 84)}px`; o.setAttribute("aria-hidden", "true");
   o.innerHTML = `<svg viewBox="0 0 400 215">${RAIN.map((c, i) => { const k = 190 - i * 13; return `<path d="M${200 - k} 212a${k} ${k} 0 0 1 ${2 * k} 0" pathLength="1" fill="none" stroke="${c}" stroke-width="13.500" stroke-dasharray="1 1"/>`; }).join("")}</svg>`; document.body.append(o);
   if (!calm.matches) o.querySelectorAll("path").forEach((p, i) => p.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 900, delay: i * 60, easing: "cubic-bezier(.3,.7,.3,1)", fill: "both" }));
   o.animate([{ opacity: 0 }, { opacity: .92, offset: .08 }, { opacity: .92, offset: .75 }, { opacity: 0 }], { duration: 3600, fill: "both" }).onfinish = () => o.remove();
@@ -210,12 +215,12 @@ async function home(live) {
   try { [apps, posts] = await Promise.all([getApps(), getPosts()]); apps = [...apps, BOOKAPP, ZONEAPP]; } catch (e) { if (live()) broken(TEACHNAME, "", "#/", e); return; }
   if (!live()) return;
   const favs = load("fav-" + user.email, []).map(id => apps.find(a => a.id === id && a.show)).filter(Boolean);
-  const p = current(posts)[0], teach = /^ครู/.test(me.role), shown = apps.filter(a => a.show);
+  const teach = /^ครู/.test(me.role), shown = apps.filter(a => a.show);
   const row = (n, dot, right, l, shut) => `<section class="box grp${shut ? " shut" : ""}" style="--g:${dot}"><button type="button" class="gh" aria-expanded="${!shut}"><i style="background:${dot}"></i>${_(n)}<em>${right}</em>${DOWN}</button><div class="fold"><div>${l}</div></div></section>`;
   paint(`<header class="hd">${brand()}</header>
 <main class="home"><div class="day">${face()}<span><b><span data-hi></span> ${en && me.en ? "" : teach ? tr("ครู", "ครู") : tr("คุณ", "คุณ")}${esc(bareName(called(me)).split(/\s+/)[0])}</b><span class="pill">${esc(_(me.role))}</span><small></small></span></div>
 ${!needData() ? "" : `<a class="box news myd" href="#/mydata">${icon({ icon: "mydata" }, 0, "s")}<span><b>${_("กรอกข้อมูลของคุณ")}</b><small>${_("ชื่อเล่น เบอร์โทร ไอดีไลน์ ใช้ในสมุดผู้ติดต่อ")}</small></span>${NEXT}</a>`}
-${p ? `<a class="box news" href="#/news">${icon({ icon: "📣" }, 0, "s")}<span><b>${esc(p.title)}</b><small>${esc(p.body)}</small></span>${p.pin ? _("<em>ปักหมุด</em>") : fresh(p.at) ? _("<em>ใหม่</em>") : ""}</a>` : `<div class="box news">${icon({ icon: "📣" }, 0, "s")}<span><b>${_("ยินดีต้อนรับสู่ ")}${NAME}</b><small>${_("เข้าแอปงานของโรงเรียนได้จากที่นี่ที่เดียว")}</small></span></div>`}
+${newsCards(posts, "#/news/home") || `<div class="box news">${icon({ icon: "📣" }, 0, "s")}<span><b>${_("ยินดีต้อนรับสู่ ")}${NAME}</b><small>${_("เข้าแอปงานของโรงเรียนได้จากที่นี่ที่เดียว")}</small></span></div>`}
 <input id="find" type="search" placeholder="${_("ค้นหาแอป")}" aria-label="${_("ค้นหาแอป")}" autocomplete="off" enterkeyhint="search">
 <div class="box" id="found" aria-live="polite" hidden></div>
 <div id="groups"><section class="box grp favs${favs.length ? "" : " none"}"><a class="gh" href="#/fav">${pic("⭐", "e")}${favs.length ? _("แอปที่ใช้บ่อย") : _("เลือกแอปที่ใช้บ่อย")}<em class="lk">${favs.length ? _("แก้ไข") : _("เพิ่ม")}</em></a>${favs.length ? `<div class="g4">${favs.map(tile).join("")}</div>` : ""}</section>
@@ -296,14 +301,15 @@ async function openApp(live, id) {
   paint(top(esc(called(a)), "#/", `<a class="glass txt" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${_("เบราว์เซอร์ ↗︎")}</a>`) + `<main class="frame"><p class="mut mid">${_("กำลังเปิด…")}<br>${_("ถ้าไม่ขึ้น ให้กด “เบราว์เซอร์ ↗︎” ด้านบน")}</p><iframe src="${esc(u)}" title="${esc(called(a))}" allow="camera; clipboard-write; fullscreen" allowfullscreen></iframe></main>`);
   $("iframe").onload = () => $(".frame p")?.remove();
 }
-async function news(live) {
-  wait(_("ประกาศ"), "", "#/news");
-  let l; try { l = await getPosts(true); } catch (e) { if (live()) broken(_("ประกาศ"), "", "#/news", e); return; }
+async function news(live, from) {
+  const back = from === "home" ? "#/" : ""; // มาจากการ์ดหน้าแรก มีปุ่มกลับ
+  wait(_("ประกาศ"), back, "#/news");
+  let l; try { l = await getPosts(true); } catch (e) { if (live()) broken(_("ประกาศ"), back, "#/news", e); return; }
   l = current(l); let done = [], known = true;
   if (l.some(p => p.ack)) try { done = await within(api.myAcks(user.email)); } catch (e) { console.warn(e); known = false; }
   if (!live()) return;
   const ok = `<span class="btn ok">${TICK}${_("รับทราบแล้ว")}</span>`;
-  paint(top(_("ประกาศ")) + `<main>${l.length ? l.map(p => `<article class="box post"><small>${when(p.at)}${p.pin ? _("<em>ปักหมุด</em>") : ""}${fresh(p.at) ? _("<em>ใหม่</em>") : ""}</small><h2>${esc(p.title)}</h2>${p.body ? `<p>${links(p.body)}</p>` : ""}${p.ack && known ? `<div class="ack">${done.includes(p.id) ? ok : `<button type="button" class="btn" data-ack="${esc(p.id)}">${_("รับทราบ")}</button>`}</div>` : ""}${p.ack && me.admin ? `<a class="btn sec" href="#/acks/${esc(p.id)}">${_("ดูว่าใครรับทราบแล้ว")}</a>` : ""}</article>`).join("") : _("<p class=\"mut mid\">ยังไม่มีประกาศ</p>")}</main>`, "#/news");
+  paint(top(_("ประกาศ"), back) + `<main>${l.length ? l.map(p => `<article class="box post"><small>${when(p.at)}${p.pin ? _("<em>ปักหมุด</em>") : ""}${fresh(p.at) ? _("<em>ใหม่</em>") : ""}</small><h2>${esc(p.title)}</h2>${p.body ? `<p>${links(p.body)}</p>` : ""}${p.ack && known ? `<div class="ack">${done.includes(p.id) ? ok : `<button type="button" class="btn" data-ack="${esc(p.id)}">${_("รับทราบ")}</button>`}</div>` : ""}${p.ack && me.admin ? `<a class="btn sec" href="#/acks/${esc(p.id)}">${_("ดูว่าใครรับทราบแล้ว")}</a>` : ""}</article>`).join("") : _("<p class=\"mut mid\">ยังไม่มีประกาศ</p>")}</main>`, "#/news");
   sawNews();
   $app.querySelectorAll("[data-ack]").forEach(b => b.onclick = async () => { const d = b.parentNode; if (await act(b, () => api.ack(b.dataset.ack, user.email))) { b.classList.add("ok"); b.innerHTML = TICK + _("รับทราบแล้ว"); setTimeout(() => d.innerHTML = ok, 700); } });
 }
@@ -620,7 +626,7 @@ async function posts(live) {
   $app.querySelectorAll("[data-drop]").forEach(b => b.onclick = async () => { const p = l.find(x => x.id === b.dataset.drop); if (await ask(`<h2>${_("ลบประกาศนี้?")}</h2><p>${esc(p.title)}</p>`, [[_("ลบ"), "del"], [_("ยกเลิก"), "sec"]]) === 0 && await act(b, () => api.dropPost(p.id, did(`ลบประกาศ ${p.title}`)))) { saved(_("ลบแล้ว")); cache.posts = null; if (live()) route(); } });
 }
 async function acks(live, id) {
-  const T = _("ผู้รับทราบประกาศ"), back = "#/news"; wait(T, back);
+  const T = _("ผู้รับทราบประกาศ"), back = trail.includes("#/news/home") ? "#/news/home" : "#/news"; wait(T, back);
   let p, l, a; try { [p, l, a] = await Promise.all([getPosts().then(x => x.find(z => z.id === id)), within(api.people()), within(api.acks(id))]); } catch (e) { if (live()) broken(T, back, "", e); return; }
   if (!live()) return; if (!p) return go(back);
   const at = Object.fromEntries(a.map(x => [x.mail, x.at])), yes = l.filter(x => at[x.id]).sort((x, y) => at[x.id] - at[y.id]), no = l.filter(x => !at[x.id]).sort((x, y) => ROLES.indexOf(x.role) - ROLES.indexOf(y.role) || bareName(x.name).localeCompare(bareName(y.name), "th"));
@@ -752,9 +758,9 @@ const dayLine = d => new Date(d + "T12:00:00+07:00").toLocaleDateString(tr("th-T
 async function stuHome(live) {
   if (!cache.posts) wait(KIDNAME, "", "#/");
   let posts; try { posts = await getPosts(); } catch (e) { if (live()) broken(KIDNAME, "", "#/", e); return; }
-  if (!live()) return; const p = current(posts)[0], soon = (n, c) => `<section class="box grp shut" style="--g:${c}"><div class="gh"><i style="background:${c}"></i>${n}<em>${_("เร็ว ๆ นี้")}</em></div></section>`;
+  if (!live()) return; const soon = (n, c) => `<section class="box grp shut" style="--g:${c}"><div class="gh"><i style="background:${c}"></i>${n}<em>${_("เร็ว ๆ นี้")}</em></div></section>`;
   paint(`<header class="hd">${brand()}</header><main class="home"><div class="day">${face()}<span><b><span data-hi></span>${tr("", " Students")}</b><span class="pill">${_(COUNCIL)}</span><small></small></span></div>
-${p ? `<a class="box news" href="#/news">${icon({ icon: "📣" }, 0, "s")}<span><b>${esc(p.title)}</b><small>${esc(p.body)}</small></span>${p.pin ? _("<em>ปักหมุด</em>") : fresh(p.at) ? _("<em>ใหม่</em>") : ""}</a>` : ""}
+${newsCards(posts, "#/news")}
 <section class="box grp" style="--g:#5c9c1f"><div class="gh"><i style="background:#5c9c1f"></i>${_("กิจการนักเรียน")}<em>${howMany(1)}</em></div><div class="g4"><a class="ap" href="#/zones">${icon({ icon: "leaf" })}<b>${_("รายงานการตรวจเขตพื้นที่")}</b></a></div></section>${soon(_("เวลาเรียน"), "#2f7be8")}${soon(_("คะแนนพฤติกรรม"), "#7a4fd6")}</main>`, "#/"); setDay(); $(".day").onclick = heart;
 }
 async function stuNews(live) {
@@ -935,7 +941,7 @@ function route() {
   if (page === "sweet") return sweetPage(live); removeEventListener("deviceorientation", onTilt);
   if (page === "mydata") return mineForm();
   if (page === "contacts") return contacts(live);
-  if (page === "news") return news(live);
+  if (page === "news") return news(live, key);
   if (page === "fav") return favPage(live);
   if (page === "open") return openApp(live, key);
   if (page === "me") return account();
@@ -1025,7 +1031,7 @@ $app.addEventListener("click", e => {
   const g = e.target.closest('.ap[href^="#/"]'); if (g && !/^#\/request/.test(g.getAttribute("href")) && !calm.matches) { cover($(".ic", g)); grown = g.getAttribute("href"); }
   const t = e.target.closest("[data-use]"); if (t) return use(t.dataset.use);
   const x = e.target.closest("[data-nolink]"); if (x) return noLink(x.dataset.nolink);
-  if (e.target.closest("[data-top]")) scrollTo({ top: 0, behavior: calm.matches ? "auto" : "smooth" });
+  if (e.target.closest("[data-home]") && /^#?\/?$/.test(location.hash)) { e.preventDefault(); scrollTo({ top: 0, behavior: calm.matches ? "auto" : "smooth" }); }
 });
 async function openCheck() {
   const a = (cache.apps || []).find(z => z.id === CHECK && z.show), u = a && safe(a.link);
